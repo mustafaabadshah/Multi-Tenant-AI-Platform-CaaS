@@ -112,3 +112,19 @@ Every new or refactored component must verify:
 - [ ] Screen-reader labels: Non-text icon buttons have explicit `aria-label` or `title` attributes.
 - [ ] Plain-English errors: Zero raw exception strings or unhandled error traces in user views.
 - [ ] Responsive layouts: No horizontal page overflow at 390px, 768px, 1024px, 1366px.
+
+---
+
+## 6. Public Surface & Visual Regression Learnings
+
+1. **Public Landing & Auth Design System (`design.md`):**
+   - Public routes (`/`, `/login`, `/register`) use `Inter Tight` (`400/500/600`), `#0b1d3a` navy ink, `#5b7cf0` periwinkle accent, `#2fe0d0` cyan dot-to-chevron CTA buttons (`HaldenButton`), floating pill navbar, and the `96×60` `<canvas>` bowl-glow atmosphere (`BowlGlowCanvas`, using `staticMode` on auth pages).
+   - Keep authenticated `/dashboard/*` routes in the restrained Linear × Apple Notes workspace shell.
+2. **Link-Button Contrast & CSS Specificity:**
+   - Never apply `color: inherit` to a broad descendant `a` rule (`.halden-root a`) without excluding button links (`a:not(.halden-btn)`) and setting explicit foreground color on `HaldenButton` links; otherwise `<Link>` CTAs inherit dark text onto `#0b1d3a` backgrounds.
+3. **Visual Screenshot Verification:**
+   - Always inspect captured screenshots directly (`read_file`) after UI changes—HTTP `200` and build passes do not catch CSS contrast/visibility regressions.
+   - Remove existing PNG targets before re-capturing with headless Chrome (`--headless=new --screenshot=...`) so stale screenshots are never mistaken for updated renders.
+4. **Live Connectivity & Push Hygiene:**
+   - Verify `npx tsc --noEmit`, `npm test`, `npm run build`, and live backend `/health` + CORS preflight (`OPTIONS /api/v1/auth/me`) before pushing.
+   - Use `git pull --rebase --autostash origin main` before pushing when upstream `main` has new commits.
