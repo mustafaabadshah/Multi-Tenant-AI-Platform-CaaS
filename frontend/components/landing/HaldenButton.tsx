@@ -51,14 +51,14 @@ export default function HaldenButton({
 
   if (href) {
     return (
-      <Link href={href} className={classes}>
+      <Link href={href} className={classes} style={{ color: "#ffffff" }}>
         {inner}
       </Link>
     );
   }
 
   return (
-    <button type={type} disabled={disabled} onClick={onClick} className={classes}>
+    <button type={type} disabled={disabled} onClick={onClick} className={classes} style={{ color: "#ffffff" }}>
       {inner}
     </button>
   );
