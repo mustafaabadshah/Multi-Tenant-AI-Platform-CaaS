@@ -183,9 +183,9 @@ function PublicAssistantContent() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50 text-gray-900">
+      <div className="flex h-screen items-center justify-center caas-atmo-bg text-[#0b1d3a]">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#5b7cf0]" />
           <p className="text-sm text-gray-500 font-mono">Connecting to assistant...</p>
         </div>
       </div>
@@ -194,12 +194,12 @@ function PublicAssistantContent() {
 
   if (error || !assistant) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50 p-4 text-gray-900">
+      <div className="flex h-screen items-center justify-center caas-atmo-bg p-4 text-[#0b1d3a]">
         <div className="max-w-md w-full rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <AlertCircle className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-gray-900">Assistant Unavailable</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[#0b1d3a]">Assistant Unavailable</h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-600">{error || "This assistant is currently private or unlisted."}</p>
         </div>
       </div>
@@ -209,7 +209,7 @@ function PublicAssistantContent() {
   const brandColor = assistant.brand_color || "#2563eb";
 
   return (
-    <div className="flex h-screen flex-col bg-gray-50 text-gray-900 antialiased selection:bg-blue-100 selection:text-blue-800">
+    <div className="flex h-screen flex-col caas-atmo-bg text-[#0b1d3a] antialiased selection:bg-[#5b7cf0]/15 selection:text-blue-800">
       {/* Top Header */}
       <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-gray-200 bg-white/90 px-6 backdrop-blur-md shadow-xs">
         <div className="flex items-center gap-3">
@@ -221,7 +221,7 @@ function PublicAssistantContent() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold tracking-tight text-gray-900">{assistant.name}</h1>
+              <h1 className="text-sm font-semibold tracking-tight text-[#0b1d3a]">{assistant.name}</h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live
@@ -250,7 +250,7 @@ function PublicAssistantContent() {
               >
                 <Sparkles className="h-7 w-7 text-white" />
               </div>
-              <h2 className="text-lg font-semibold tracking-tight text-gray-900">
+              <h2 className="text-lg font-semibold tracking-tight text-[#0b1d3a]">
                 Ask {assistant.name} anything
               </h2>
               <p className="mt-1 max-w-md text-xs text-gray-500">
@@ -275,7 +275,7 @@ function PublicAssistantContent() {
                 <div
                   className={`relative max-w-2xl rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
                     msg.role === "user"
-                      ? "bg-blue-600 text-white rounded-tr-sm"
+                      ? "bg-[#0b1d3a] text-white rounded-tr-sm"
                       : "bg-white text-gray-800 border border-gray-200 rounded-tl-sm"
                   }`}
                 >
@@ -318,8 +318,8 @@ function PublicAssistantContent() {
                             }
                             className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-mono transition-colors cursor-pointer ${
                               expandedCitationIndex === cIdx
-                                ? "bg-blue-50 text-blue-700 ring-1 ring-blue-300"
-                                : "bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900"
+                                ? "bg-[#5b7cf0]/10 text-[#3b5bdb] ring-1 ring-blue-300"
+                                : "bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-[#0b1d3a]"
                             }`}
                           >
                             [{c.citation_num || (c as any).citation_number || cIdx + 1}] {c.document_name || (c as any).document_title || "Document"}
@@ -334,7 +334,7 @@ function PublicAssistantContent() {
 
                       {/* Expanded Citation Preview */}
                       {expandedCitationIndex !== null && msg.citations[expandedCitationIndex] && (
-                        <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+                        <div className="mt-2 rounded-lg border border-gray-200 caas-atmo-bg p-3 text-xs text-gray-700">
                           <div className="flex items-center justify-between pb-1 text-[11px] font-semibold text-gray-600 border-b border-gray-200">
                             <span>{msg.citations[expandedCitationIndex].document_name || (msg.citations[expandedCitationIndex] as any).document_title}</span>
                             {msg.citations[expandedCitationIndex].page_number && (
@@ -371,12 +371,12 @@ function PublicAssistantContent() {
               placeholder={`Message ${assistant.name}... (Press Enter to send, Shift+Enter for newline)`}
               rows={1}
               disabled={isStreaming}
-              className="max-h-36 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+              className="max-h-36 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-[#0b1d3a] placeholder-gray-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={!input.trim() || isStreaming}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs transition-all hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 cursor-pointer disabled:cursor-not-allowed"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b1d3a] text-white shadow-xs transition-all hover:bg-[#5b7cf0]/100 disabled:opacity-40 disabled:hover:bg-[#0b1d3a] cursor-pointer disabled:cursor-not-allowed"
               style={{ backgroundColor: input.trim() && !isStreaming ? brandColor : undefined }}
             >
               {isStreaming ? (
@@ -400,8 +400,8 @@ export default function PublicAssistantPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-gray-50 text-gray-900">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <div className="flex h-screen items-center justify-center caas-atmo-bg text-[#0b1d3a]">
+          <Loader2 className="h-8 w-8 animate-spin text-[#5b7cf0]" />
         </div>
       }
     >

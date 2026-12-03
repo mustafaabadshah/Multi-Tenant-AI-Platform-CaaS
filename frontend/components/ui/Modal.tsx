@@ -43,22 +43,22 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1d3a]/45 backdrop-blur-xs animate-fadeIn">
       <div
-        className={`w-full ${maxWidthClasses[maxWidth]} bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden ${className}`}
+        className={`w-full ${maxWidthClasses[maxWidth]} bg-white border border-[#0b1d3a]/10 rounded-3xl shadow-[0_24px_60px_-20px_rgba(11,29,58,0.35)] overflow-hidden ${className}`}
         role="dialog"
         aria-modal="true"
       >
         {(title || description) && (
-          <div className="px-6 py-4 border-b border-gray-100 flex items-start justify-between">
+          <div className="px-6 py-4 border-b border-[#0b1d3a]/8 flex items-start justify-between">
             <div>
-              {title && <h3 className="text-base font-semibold text-gray-900">{title}</h3>}
-              {description && <p className="text-xs text-gray-500 mt-0.5">{description}</p>}
+              {title && <h3 className="text-base font-semibold text-[#0b1d3a]">{title}</h3>}
+              {description && <p className="text-xs text-[#1d2f4f]/65 mt-0.5">{description}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-1.5 rounded-full text-[#1d2f4f]/50 hover:text-[#0b1d3a] hover:bg-[#0b1d3a]/5 transition-colors cursor-pointer"
               aria-label="Close"
             >
               <X size={18} />

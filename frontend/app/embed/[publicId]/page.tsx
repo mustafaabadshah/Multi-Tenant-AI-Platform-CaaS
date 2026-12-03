@@ -181,7 +181,7 @@ function EmbedChatWidgetContent() {
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-white text-gray-700">
-        <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+        <Loader2 className="h-6 w-6 animate-spin text-[#5b7cf0]" />
       </div>
     );
   }
@@ -200,7 +200,7 @@ function EmbedChatWidgetContent() {
   const brandColor = assistant.brand_color || "#2563eb";
 
   return (
-    <div className="flex h-screen flex-col bg-gray-50 text-gray-900 antialiased select-none">
+    <div className="flex h-screen flex-col caas-atmo-bg text-[#0b1d3a] antialiased select-none">
       {/* Widget Header */}
       <header
         className="flex h-14 shrink-0 items-center justify-between px-4 text-white shadow-xs"
@@ -230,7 +230,7 @@ function EmbedChatWidgetContent() {
       </header>
 
       {/* Widget Messages */}
-      <main className="flex-1 overflow-y-auto p-3 space-y-3 bg-gray-50 text-xs">
+      <main className="flex-1 overflow-y-auto p-3 space-y-3 caas-atmo-bg text-xs">
         {messages.map((msg, i) => (
           <div
             key={msg.id || i}
@@ -248,7 +248,7 @@ function EmbedChatWidgetContent() {
             <div
               className={`max-w-[85%] rounded-xl px-3 py-2 leading-relaxed shadow-xs ${
                 msg.role === "user"
-                  ? "bg-blue-600 text-white rounded-tr-none"
+                  ? "bg-[#0b1d3a] text-white rounded-tr-none"
                   : "bg-white border border-gray-200 text-gray-800 rounded-tl-none"
               }`}
             >
@@ -289,7 +289,7 @@ function EmbedChatWidgetContent() {
                     ))}
                   </div>
                   {expandedCitationIndex !== null && msg.citations[expandedCitationIndex] && (
-                    <div className="mt-1.5 rounded bg-gray-50 border border-gray-200 p-2 text-[10px] text-gray-600 italic">
+                    <div className="mt-1.5 rounded caas-atmo-bg border border-gray-200 p-2 text-[10px] text-gray-600 italic">
                       &ldquo;{msg.citations[expandedCitationIndex].snippet || msg.citations[expandedCitationIndex].citation_text}&rdquo;
                     </div>
                   )}
@@ -311,13 +311,13 @@ function EmbedChatWidgetContent() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your question..."
             disabled={isStreaming}
-            className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-500 shadow-xs"
+            className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-[#0b1d3a] placeholder-gray-400 focus:outline-none focus:border-[#5b7cf0] shadow-xs"
           >
           </input>
           <button
             type="submit"
             disabled={!input.trim() || isStreaming}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0b1d3a] text-white transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
             style={{ backgroundColor: input.trim() && !isStreaming ? brandColor : undefined }}
           >
             {isStreaming ? (
@@ -337,7 +337,7 @@ export default function EmbedChatWidgetPage() {
     <Suspense
       fallback={
         <div className="flex h-screen items-center justify-center bg-white text-gray-700">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+          <Loader2 className="h-6 w-6 animate-spin text-[#5b7cf0]" />
         </div>
       }
     >

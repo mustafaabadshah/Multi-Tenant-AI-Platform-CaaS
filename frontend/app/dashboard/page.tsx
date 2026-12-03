@@ -102,7 +102,7 @@ export default function DashboardOverviewPage() {
       {/* Workspace Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 tracking-tight">
+          <h1 className="text-xl font-semibold text-[#0b1d3a] tracking-tight">
             {activeWorkspace?.tenant_name || "Workspace Overview"}
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -131,13 +131,13 @@ export default function DashboardOverviewPage() {
         </div>
       ) : assistants.length === 0 ? (
         /* Empty Assistants: First-time Onboarding */
-        <div className="p-8 rounded-2xl bg-gradient-to-br from-blue-50/60 via-white to-gray-50 border border-blue-200/80 shadow-xs text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="p-8 rounded-2xl bg-gradient-to-br from-blue-50/60 via-white to-gray-50 border border-[#5b7cf0]/25/80 shadow-xs text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#5b7cf0]/15 text-[#3b5bdb]">
               <Sparkles size={12} />
               <span>Step 1: Create an Assistant</span>
             </div>
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-base font-semibold text-[#0b1d3a]">
               Set up your first AI Assistant
             </h2>
             <p className="text-xs text-gray-600 leading-relaxed">
@@ -155,10 +155,10 @@ export default function DashboardOverviewPage() {
         <div className="p-5 rounded-2xl bg-white border border-gray-200 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-6 h-6 rounded-md bg-[#5b7cf0]/10 text-[#5b7cf0] flex items-center justify-center">
                 <Bot size={14} />
               </div>
-              <span className="text-xs font-semibold text-gray-900">
+              <span className="text-xs font-semibold text-[#0b1d3a]">
                 Start a Conversation
               </span>
             </div>
@@ -169,7 +169,7 @@ export default function DashboardOverviewPage() {
               <select
                 value={selectedAssistantId}
                 onChange={(e) => setSelectedAssistantId(e.target.value)}
-                className="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 text-gray-800 font-medium outline-none focus:border-blue-500"
+                className="text-xs caas-atmo-bg border border-gray-200 rounded-lg px-2 py-1 text-gray-800 font-medium outline-none focus:border-[#5b7cf0]"
               >
                 {assistants.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -192,7 +192,7 @@ export default function DashboardOverviewPage() {
                 }
               }}
               placeholder={`Ask ${assistants.find((a) => a.id === selectedAssistantId)?.name || "Assistant"} a question, paste a webpage link, or outline what you need...`}
-              className="w-full resize-none p-3 text-xs bg-gray-50/70 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:bg-white focus:ring-1 focus:ring-blue-500"
+              className="w-full resize-none p-3 text-xs caas-atmo-bg/70 border border-gray-200 rounded-xl text-[#0b1d3a] placeholder:text-gray-400 focus:outline-none focus:border-[#5b7cf0] focus:bg-white focus:ring-1 focus:ring-[#5b7cf0]/25"
             />
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -241,13 +241,13 @@ export default function DashboardOverviewPage() {
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <MessageSquare size={16} className="text-gray-500" />
-                <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-[#0b1d3a] uppercase tracking-wider">
                   Recent Conversations
                 </h3>
               </div>
               <Link
                 href="/dashboard/conversations"
-                className="text-[11px] text-blue-600 hover:underline font-medium"
+                className="text-[11px] text-[#5b7cf0] hover:underline font-medium"
               >
                 View all &rarr;
               </Link>
@@ -265,10 +265,10 @@ export default function DashboardOverviewPage() {
                     <Link
                       key={c.id}
                       href={`/dashboard/conversations?conversationId=${c.id}`}
-                      className="py-2.5 flex items-center justify-between hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors group"
+                      className="py-2.5 flex items-center justify-between hover:caas-atmo-bg -mx-2 px-2 rounded-lg transition-colors group"
                     >
                       <div className="min-w-0 pr-2">
-                        <span className="text-xs font-medium text-gray-800 truncate block group-hover:text-blue-600 transition-colors">
+                        <span className="text-xs font-medium text-gray-800 truncate block group-hover:text-[#5b7cf0] transition-colors">
                           {c.title}
                         </span>
                         <span className="text-[10px] text-gray-400 block">
@@ -293,13 +293,13 @@ export default function DashboardOverviewPage() {
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Bot size={16} className="text-gray-500" />
-                <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-[#0b1d3a] uppercase tracking-wider">
                   Configured Assistants
                 </h3>
               </div>
               <Link
                 href="/dashboard/assistants"
-                className="text-[11px] text-blue-600 hover:underline font-medium"
+                className="text-[11px] text-[#5b7cf0] hover:underline font-medium"
               >
                 Manage &rarr;
               </Link>
@@ -314,11 +314,11 @@ export default function DashboardOverviewPage() {
                 {assistants.slice(0, 4).map((a) => (
                   <div
                     key={a.id}
-                    className="py-2.5 flex items-center justify-between hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors"
+                    className="py-2.5 flex items-center justify-between hover:caas-atmo-bg -mx-2 px-2 rounded-lg transition-colors"
                   >
                     <div className="min-w-0 pr-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-medium text-gray-900 truncate">
+                        <span className="text-xs font-medium text-[#0b1d3a] truncate">
                           {a.name}
                         </span>
                         <span className="text-[10px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-600 font-mono">
@@ -350,13 +350,13 @@ export default function DashboardOverviewPage() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Database size={16} className="text-gray-500" />
-              <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-[#0b1d3a] uppercase tracking-wider">
                 Connected Knowledge
               </h3>
             </div>
             <Link
               href="/dashboard/knowledge"
-              className="text-[11px] text-blue-600 hover:underline font-medium"
+              className="text-[11px] text-[#5b7cf0] hover:underline font-medium"
             >
               Add Knowledge &rarr;
             </Link>
@@ -397,13 +397,13 @@ export default function DashboardOverviewPage() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <History size={16} className="text-gray-500" />
-              <h3 className="text-xs font-semibold text-gray-900 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-[#0b1d3a] uppercase tracking-wider">
                 Recent Activity
               </h3>
             </div>
             <Link
               href="/dashboard/audit"
-              className="text-[11px] text-blue-600 hover:underline font-medium"
+              className="text-[11px] text-[#5b7cf0] hover:underline font-medium"
             >
               Audit Trail &rarr;
             </Link>
@@ -418,7 +418,7 @@ export default function DashboardOverviewPage() {
               {recentAudit.slice(0, 3).map((log) => (
                 <div key={log.id} className="py-2 flex items-center justify-between text-xs">
                   <div className="min-w-0 pr-2">
-                    <span className="font-mono text-blue-600 font-medium block truncate text-[11px]">
+                    <span className="font-mono text-[#5b7cf0] font-medium block truncate text-[11px]">
                       {log.action}
                     </span>
                     <span className="text-[10px] text-gray-400 block truncate">
@@ -439,7 +439,7 @@ export default function DashboardOverviewPage() {
       </div>
 
       {/* Platform Status & Non-Sensitive Release Identity */}
-      <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500">
+      <div className="p-3.5 rounded-xl caas-atmo-bg border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500">
         <div className="flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span className="font-medium text-gray-800">
