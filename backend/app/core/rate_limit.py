@@ -126,7 +126,9 @@ def client_identity(request: Request) -> str:
     """Resolve the client identity, honoring X-Forwarded-For only for trusted proxies or loopback/private peers."""
     peer = request.client.host if request.client and request.client.host else "unknown"
 
-    trusted = {part.strip() for part in (settings.TRUSTED_PROXY_IPS or "").split(",") if part.strip()}
+    trusted = {
+        part.strip() for part in (settings.TRUSTED_PROXY_IPS or "").split(",") if part.strip()
+    }
     is_trusted = peer in trusted
 
     # If TRUSTED_PROXY_IPS is not set, also treat standard loopback as trusted in local/test setups
@@ -169,4 +171,3 @@ def scoped_identity(
         parts.append(f"ip:{client_identity(request)}")
 
     return ":".join(parts)
-

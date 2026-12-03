@@ -13,7 +13,9 @@ from app.models.session import AuthSession
 
 
 @pytest.mark.asyncio
-async def test_session_creation_and_rotation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_session_creation_and_rotation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test that login creates a durable session and refresh rotates the token."""
     # 1. Login
     login_res = await client.post(
@@ -28,7 +30,9 @@ async def test_session_creation_and_rotation(client: AsyncClient, seed_data: dic
 
     # Verify session persisted in DB
     user_a = seed_data["user_a_owner"]
-    stmt = select(AuthSession).where(AuthSession.user_id == user_a.id, AuthSession.is_revoked.is_(False))
+    stmt = select(AuthSession).where(
+        AuthSession.user_id == user_a.id, AuthSession.is_revoked.is_(False)
+    )
     sessions = (await db_session.execute(stmt)).scalars().all()
     assert len(sessions) >= 1
 
@@ -43,7 +47,6 @@ async def test_session_creation_and_rotation(client: AsyncClient, seed_data: dic
     refresh_token_2 = refreshed_data["refresh_token"]
     assert refresh_token_2 != refresh_token_1
 
-
     # 3. Use new refresh token (Second rotation)
     refresh_res_2 = await client.post(
         "/api/v1/auth/refresh",
@@ -55,7 +58,9 @@ async def test_session_creation_and_rotation(client: AsyncClient, seed_data: dic
 
 
 @pytest.mark.asyncio
-async def test_refresh_token_replay_detection(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_refresh_token_replay_detection(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test that replaying a previously rotated refresh token triggers security revocation."""
     # 1. Login
     login_res = await client.post(
@@ -93,7 +98,9 @@ async def test_refresh_token_replay_detection(client: AsyncClient, seed_data: di
 
 
 @pytest.mark.asyncio
-async def test_session_logout_and_revocation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_session_logout_and_revocation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test that logout revokes the server-side session."""
     # 1. Login
     login_res = await client.post(
@@ -168,7 +175,9 @@ async def test_logout_all_sessions(client: AsyncClient, seed_data: dict, db_sess
 
 
 @pytest.mark.asyncio
-async def test_invitation_lifecycle_and_tenant_gating(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_invitation_lifecycle_and_tenant_gating(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test that invited members cannot access tenant resources until accepting their invitation."""
     tenant_a = seed_data["tenant_a"]
     token_a_owner = seed_data["token_a_owner"]
@@ -231,7 +240,9 @@ async def test_invitation_lifecycle_and_tenant_gating(client: AsyncClient, seed_
 
 
 @pytest.mark.asyncio
-async def test_invitation_cancellation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_invitation_cancellation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test cancelling a pending invitation removes the pending membership."""
     tenant_a = seed_data["tenant_a"]
     token_a_owner = seed_data["token_a_owner"]

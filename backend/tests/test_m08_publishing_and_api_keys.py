@@ -14,7 +14,9 @@ from app.models.publishing import APIKey
 pytestmark = pytest.mark.usefixtures("enable_public_features")
 
 
-async def _create_test_assistant(db: AsyncSession, tenant_id: uuid.UUID, name: str = "Test Assistant") -> Assistant:
+async def _create_test_assistant(
+    db: AsyncSession, tenant_id: uuid.UUID, name: str = "Test Assistant"
+) -> Assistant:
     asst = Assistant(
         id=uuid.uuid4(),
         tenant_id=tenant_id,
@@ -36,7 +38,9 @@ async def _create_test_assistant(db: AsyncSession, tenant_id: uuid.UUID, name: s
 
 
 @pytest.mark.asyncio
-async def test_publication_lifecycle(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_publication_lifecycle(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test full assistant publication lifecycle: get default, publish, update, and unpublish."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Lifecycle Assistant")
@@ -61,7 +65,9 @@ async def test_publication_lifecycle(client: AsyncClient, seed_data: dict, db_se
         "custom_greeting": "Welcome to Acme Support!",
         "brand_color": "#0ea5e9",
     }
-    resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     assert resp.status_code == 200
     pub_data = resp.json()
     assert pub_data["is_active"] is True
@@ -71,7 +77,9 @@ async def test_publication_lifecycle(client: AsyncClient, seed_data: dict, db_se
 
     # 3. Update publication settings
     update_payload = {"custom_greeting": "Updated greeting message"}
-    resp = await client.patch(f"/api/v1/assistants/{asst.id}/publication", json=update_payload, headers=headers)
+    resp = await client.patch(
+        f"/api/v1/assistants/{asst.id}/publication", json=update_payload, headers=headers
+    )
     assert resp.status_code == 200
     assert resp.json()["custom_greeting"] == "Updated greeting message"
 
@@ -82,7 +90,9 @@ async def test_publication_lifecycle(client: AsyncClient, seed_data: dict, db_se
 
 
 @pytest.mark.asyncio
-async def test_public_metadata_endpoint(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_public_metadata_endpoint(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify public metadata endpoint reflects active publication state without leaking internal data."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Public Metadata Assistant")
@@ -98,7 +108,9 @@ async def test_public_metadata_endpoint(client: AsyncClient, seed_data: dict, db
         "custom_greeting": "Hello visitor!",
         "brand_color": "#0284c7",
     }
-    resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     assert resp.status_code == 200
     public_id = resp.json()["public_id"]
 
@@ -121,7 +133,9 @@ async def test_public_metadata_endpoint(client: AsyncClient, seed_data: dict, db
 
 
 @pytest.mark.asyncio
-async def test_public_chat_origin_domain_restriction(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_public_chat_origin_domain_restriction(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify that requests from disallowed origins are rejected with HTTP 403."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Domain Guard Assistant")
@@ -137,7 +151,9 @@ async def test_public_chat_origin_domain_restriction(client: AsyncClient, seed_d
         "custom_greeting": "Welcome",
         "brand_color": "#0284c7",
     }
-    resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     assert resp.status_code == 200
     public_id = resp.json()["public_id"]
 
@@ -161,7 +177,9 @@ async def test_public_chat_origin_domain_restriction(client: AsyncClient, seed_d
 
 
 @pytest.mark.asyncio
-async def test_public_chat_private_knowledge_isolation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_public_chat_private_knowledge_isolation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Critical security test: public chat must NEVER retrieve documents with access_level != 'PUBLIC'."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Secured Assistant")
@@ -246,7 +264,9 @@ async def test_public_chat_private_knowledge_isolation(client: AsyncClient, seed
         "visibility": "PUBLIC",
         "allowed_domains": ["*"],
     }
-    resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     assert resp.status_code == 200
     public_id = resp.json()["public_id"]
 
@@ -262,7 +282,9 @@ async def test_public_chat_private_knowledge_isolation(client: AsyncClient, seed
 
 
 @pytest.mark.asyncio
-async def test_developer_api_key_lifecycle(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_developer_api_key_lifecycle(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Test developer API key generation, hashing, listing, and revocation."""
     tenant_a = seed_data["tenant_a"]
     headers = {
@@ -292,7 +314,10 @@ async def test_developer_api_key_lifecycle(client: AsyncClient, seed_data: dict,
     # 2. Verify hash stored in database matches sha256(raw_key)
     expected_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     from sqlalchemy import select
-    key_row = (await db_session.execute(select(APIKey).where(APIKey.id == uuid.UUID(key_id)))).scalar_one()
+
+    key_row = (
+        await db_session.execute(select(APIKey).where(APIKey.id == uuid.UUID(key_id)))
+    ).scalar_one()
     assert key_row.key_hash == expected_hash
 
     # 3. List API keys (raw_key must NEVER be returned again)
@@ -319,7 +344,9 @@ async def test_developer_api_key_lifecycle(client: AsyncClient, seed_data: dict,
 
 
 @pytest.mark.asyncio
-async def test_developer_api_scope_enforcement(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_developer_api_scope_enforcement(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify that API keys lacking required scopes are rejected with HTTP 403."""
     tenant_a = seed_data["tenant_a"]
     headers = {
@@ -354,7 +381,9 @@ async def test_developer_api_scope_enforcement(client: AsyncClient, seed_data: d
 
 
 @pytest.mark.asyncio
-async def test_developer_api_cross_tenant_isolation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_developer_api_cross_tenant_isolation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify that Tenant A's API key cannot access Tenant B's assistant."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -369,7 +398,10 @@ async def test_developer_api_cross_tenant_isolation(client: AsyncClient, seed_da
     create_resp = await client.post(
         "/api/v1/developer/api-keys",
         json=key_payload,
-        headers={"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(tenant_a.id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_owner']}",
+            "X-Tenant-ID": str(tenant_a.id),
+        },
     )
     assert create_resp.status_code == 201
     raw_key_a = create_resp.json()["raw_key"]
@@ -387,7 +419,9 @@ async def test_developer_api_cross_tenant_isolation(client: AsyncClient, seed_da
 
 
 @pytest.mark.asyncio
-async def test_embed_config_and_script_loader(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_embed_config_and_script_loader(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify public embed config endpoint and javascript loader."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Embed Assistant")
@@ -403,7 +437,9 @@ async def test_embed_config_and_script_loader(client: AsyncClient, seed_data: di
         "custom_greeting": "Howdy! Need assistance?",
         "brand_color": "#10b981",
     }
-    resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     public_id = resp.json()["public_id"]
 
     # Fetch embed config
@@ -425,6 +461,7 @@ async def test_embed_config_and_script_loader(client: AsyncClient, seed_data: di
 async def test_public_id_128_bit_entropy():
     """Verify that generated public assistant IDs provide at least 128 bits of entropy (32 hex chars)."""
     from app.services.publishing_service import generate_opaque_public_id
+
     pid = generate_opaque_public_id()
     assert pid.startswith("pub_")
     hex_part = pid.replace("pub_", "")
@@ -434,7 +471,9 @@ async def test_public_id_128_bit_entropy():
 
 
 @pytest.mark.asyncio
-async def test_api_key_assistant_restriction(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_api_key_assistant_restriction(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify that an API key restricted to a specific assistant cannot access other assistants."""
     tenant_a = seed_data["tenant_a"]
     asst_allowed = await _create_test_assistant(db_session, tenant_a.id, "Allowed Assistant")
@@ -485,7 +524,9 @@ async def test_api_key_assistant_restriction(client: AsyncClient, seed_data: dic
 
 
 @pytest.mark.asyncio
-async def test_public_chat_session_conversation_binding(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_public_chat_session_conversation_binding(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify that distinct anonymous session tokens resolve to distinct isolated conversation threads."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Public Isolated Asst")
@@ -499,7 +540,9 @@ async def test_public_chat_session_conversation_binding(client: AsyncClient, see
         "visibility": "PUBLIC",
         "allowed_domains": ["*"],
     }
-    pub_resp = await client.post(f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers)
+    pub_resp = await client.post(
+        f"/api/v1/assistants/{asst.id}/publish", json=pub_payload, headers=headers
+    )
     public_id = pub_resp.json()["public_id"]
 
     # Visitor 1 sends message
@@ -522,9 +565,18 @@ async def test_public_chat_session_conversation_binding(client: AsyncClient, see
     from sqlalchemy import select
 
     from app.models.publishing import PublicChatSession
-    sessions = (await db_session.execute(
-        select(PublicChatSession).where(PublicChatSession.session_token.in_([token_v1, token_v2]))
-    )).scalars().all()
+
+    sessions = (
+        (
+            await db_session.execute(
+                select(PublicChatSession).where(
+                    PublicChatSession.session_token.in_([token_v1, token_v2])
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
     assert len(sessions) == 2
     conv_ids = [s.conversation_id for s in sessions]
     assert all(cid is not None for cid in conv_ids)

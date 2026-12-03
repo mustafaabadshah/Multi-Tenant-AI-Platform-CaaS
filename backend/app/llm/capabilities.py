@@ -324,7 +324,9 @@ def get_model_capability_registry() -> ModelCapabilityRegistry:
     return _registry_instance
 
 
-def get_model_capability(model_id: str, provider: Optional[str] = None) -> Optional[ModelCapability]:
+def get_model_capability(
+    model_id: str, provider: Optional[str] = None
+) -> Optional[ModelCapability]:
     reg = get_model_capability_registry()
     if provider:
         return reg.get_model(provider, model_id)

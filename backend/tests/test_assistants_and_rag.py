@@ -16,12 +16,16 @@ from app.vectorstores.base import VectorSearchResult
 
 
 @pytest.mark.asyncio
-async def test_assistant_crud_lifecycle(db_session: AsyncSession, seed_data: dict, client: AsyncClient):
+async def test_assistant_crud_lifecycle(
+    db_session: AsyncSession, seed_data: dict, client: AsyncClient
+):
     tenant_a = seed_data["tenant_a"]
     token_a = seed_data["token_a_owner"]
 
     # 1. Create Knowledge Base to connect
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="KB For Assistant", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="KB For Assistant", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.commit()
 
@@ -78,7 +82,9 @@ async def test_assistant_crud_lifecycle(db_session: AsyncSession, seed_data: dic
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_assistant_isolation(db_session: AsyncSession, seed_data: dict, client: AsyncClient):
+async def test_cross_tenant_assistant_isolation(
+    db_session: AsyncSession, seed_data: dict, client: AsyncClient
+):
     """Security Requirement: Tenant B cannot access or modify Tenant A's assistants."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -108,7 +114,9 @@ async def test_cross_tenant_assistant_isolation(db_session: AsyncSession, seed_d
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_conversation_isolation(db_session: AsyncSession, seed_data: dict, client: AsyncClient):
+async def test_cross_tenant_conversation_isolation(
+    db_session: AsyncSession, seed_data: dict, client: AsyncClient
+):
     """Security Requirement: Tenant B cannot read or stream to Tenant A's conversations."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -191,13 +199,17 @@ def test_rag_context_builder_budgeting_and_boundaries():
 
 
 @pytest.mark.asyncio
-async def test_end_to_end_conversational_rag_with_citations(db_session: AsyncSession, seed_data: dict):
+async def test_end_to_end_conversational_rag_with_citations(
+    db_session: AsyncSession, seed_data: dict
+):
     """End-to-End RAG test: Knowledge Base -> Assistant -> Conversation -> Streaming RAG -> Citations."""
     tenant_a = seed_data["tenant_a"]
     user_a = seed_data["user_a_owner"]
 
     # 1. Create Knowledge Base and Document Chunk
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Corporate Portal", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Corporate Portal", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
@@ -272,7 +284,9 @@ async def test_end_to_end_conversational_rag_with_citations(db_session: AsyncSes
     )
 
     events: list[str] = []
-    async for sse_frame in runtime.stream_chat(conv.id, "How many vacation days do permanent staff get?"):
+    async for sse_frame in runtime.stream_chat(
+        conv.id, "How many vacation days do permanent staff get?"
+    ):
         events.append(sse_frame)
 
     # Verify SSE events received
@@ -285,9 +299,11 @@ async def test_end_to_end_conversational_rag_with_citations(db_session: AsyncSes
     assert "event: message_complete" in event_str
 
     # 5. Verify database persistence
-    msg_rows = (await db_session.execute(
-        Message.__table__.select().where(Message.conversation_id == conv.id)
-    )).all()
+    msg_rows = (
+        await db_session.execute(
+            Message.__table__.select().where(Message.conversation_id == conv.id)
+        )
+    ).all()
     # Expect 2 messages: user message and assistant message
     assert len(msg_rows) == 2
     assistant_msg = next(m for m in msg_rows if m.sender_type == "assistant")
@@ -295,9 +311,12 @@ async def test_end_to_end_conversational_rag_with_citations(db_session: AsyncSes
 
     # Verify citation was persisted
     from app.models.conversation import MessageCitation
-    citations = (await db_session.execute(
-        MessageCitation.__table__.select().where(MessageCitation.message_id == assistant_msg.id)
-    )).all()
+
+    citations = (
+        await db_session.execute(
+            MessageCitation.__table__.select().where(MessageCitation.message_id == assistant_msg.id)
+        )
+    ).all()
     assert len(citations) >= 1
     assert citations[0].document_name == "leave_policy.txt"
     assert citations[0].citation_num == 1

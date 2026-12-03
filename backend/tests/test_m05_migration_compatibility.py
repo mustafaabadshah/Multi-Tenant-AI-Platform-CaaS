@@ -52,7 +52,9 @@ def test_migration_scenario_a_fresh_database_dag():
     """Verify fresh linear migration DAG from 0001 through 0005 head."""
     versions_dir = Path(__file__).resolve().parent.parent / "alembic" / "versions"
     migration_files = sorted(versions_dir.glob("*.py"))
-    assert len(migration_files) >= 5, f"Expected at least 5 migrations, found {len(migration_files)}"
+    assert len(migration_files) >= 5, (
+        f"Expected at least 5 migrations, found {len(migration_files)}"
+    )
 
     revisions: dict[str, dict] = {}
     for mf in migration_files:
@@ -176,9 +178,7 @@ def test_migration_scenario_b_upgrade_existing_database():
         )
         session.commit()
 
-        updated = session.execute(
-            text("SELECT byok_encrypted_key FROM assistants")
-        ).scalar()
+        updated = session.execute(text("SELECT byok_encrypted_key FROM assistants")).scalar()
         assert updated == "gAAAAAB_test_ciphertext"
 
 

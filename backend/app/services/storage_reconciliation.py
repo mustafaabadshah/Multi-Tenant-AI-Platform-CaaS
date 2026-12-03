@@ -65,10 +65,7 @@ async def _mark_document_failed(document: Document) -> bool:
     """
     metadata = dict(document.metadata_json or {})
     previous = metadata.get("storage_reconciliation") or {}
-    already_marked = (
-        document.status == "FAILED"
-        and previous.get("state") == MISSING_OBJECT_STATE
-    )
+    already_marked = document.status == "FAILED" and previous.get("state") == MISSING_OBJECT_STATE
     metadata["storage_reconciliation"] = {
         "state": MISSING_OBJECT_STATE,
         "detected_at": previous.get("detected_at") or _utcnow_iso(),
@@ -109,9 +106,7 @@ async def _scan_tenant(
     referenced_result = await session.execute(
         select(Document.file_path).where(Document.tenant_id == tenant_id)
     )
-    referenced_paths = {
-        path for path in referenced_result.scalars().all() if path
-    }
+    referenced_paths = {path for path in referenced_result.scalars().all() if path}
 
     offset = 0
     while True:
@@ -187,9 +182,7 @@ async def _scan_tenant(
         tenant_report["object_listing"] = "unsupported"
         tenant_report["inventory_complete"] = False
         tenant_report["inventory_status"] = INVENTORY_INCOMPLETE
-        tenant_report["errors"].append(
-            {"scope": "object_listing", "error": "NotImplementedError"}
-        )
+        tenant_report["errors"].append({"scope": "object_listing", "error": "NotImplementedError"})
     except StorageError:
         # Authentication, authorization, network, throttling, and other
         # provider failures abort the whole run before any mutation.
@@ -208,18 +201,14 @@ async def _scan_tenant(
             for key in object_keys
             if key and key.startswith(tenant_prefix) and key not in referenced_paths
         ]
-        tenant_report["orphan_inventory_verified"] = bool(
-            tenant_report["inventory_complete"]
-        )
+        tenant_report["orphan_inventory_verified"] = bool(tenant_report["inventory_complete"])
 
     tenant_report["orphan_objects_count"] = len(orphan_keys)
     report["orphan_objects_count"] += len(orphan_keys)
 
     for key in orphan_keys:
         if len(report["orphan_objects"]) < MAX_REPORTED_ITEMS:
-            report["orphan_objects"].append(
-                {"tenant_id": str(tenant_id), "key": key}
-            )
+            report["orphan_objects"].append({"tenant_id": str(tenant_id), "key": key})
 
     report["errors"].extend(tenant_report["errors"])
     report["tenant_results"].append(tenant_report)
@@ -239,7 +228,7 @@ async def _apply_missing_documents(
 ) -> None:
     document_ids = [uuid.UUID(item["document_id"]) for item in missing_documents]
     for start in range(0, len(document_ids), DEFAULT_BATCH_SIZE):
-        chunk = document_ids[start:start + DEFAULT_BATCH_SIZE]
+        chunk = document_ids[start : start + DEFAULT_BATCH_SIZE]
         result = await session.execute(
             select(Document).where(
                 Document.tenant_id == tenant_id,
@@ -396,9 +385,7 @@ async def reconcile_storage(
                 if deletion_budget <= 0:
                     break
                 try:
-                    deleted = await storage.delete(
-                        str(inventory["tenant_id"]), key
-                    )
+                    deleted = await storage.delete(str(inventory["tenant_id"]), key)
                 except Exception as exc:
                     tenant_report["errors"].append(
                         {

@@ -262,20 +262,27 @@ async def list_messages(
     for m in messages:
         c_list = []
         for c in m.citations:
-            has_http_prefix = c.document_name.startswith("http://") or c.document_name.startswith("https://")
+            has_http_prefix = c.document_name.startswith("http://") or c.document_name.startswith(
+                "https://"
+            )
             is_web = (c.chunk_id is None) and has_http_prefix
             web_url = c.document_name if has_http_prefix else None
             domain_name = None
             if web_url:
                 from urllib.parse import urlparse
+
                 domain_name = urlparse(web_url).hostname
 
             chk = chunk_map.get(c.chunk_id) if c.chunk_id else None
-            actual_page = chk.page_number if (chk and chk.page_number is not None and not is_web) else None
+            actual_page = (
+                chk.page_number if (chk and chk.page_number is not None and not is_web) else None
+            )
             bbox = None
             if chk and chk.metadata_json and isinstance(chk.metadata_json, dict) and not is_web:
                 raw_bbox = chk.metadata_json.get("bounding_box")
-                if isinstance(raw_bbox, dict) and all(k in raw_bbox for k in ("page", "x", "y", "width", "height")):
+                if isinstance(raw_bbox, dict) and all(
+                    k in raw_bbox for k in ("page", "x", "y", "width", "height")
+                ):
                     bbox = {
                         "page": int(raw_bbox["page"]),
                         "x": float(raw_bbox["x"]),
@@ -379,12 +386,18 @@ async def upload_attachment(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     content = await file.read()
     if not content:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty"
+        )
 
     svc = ConversationAttachmentService(db, ctx.tenant.id)
     try:
@@ -416,7 +429,11 @@ async def list_attachments(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     svc = ConversationAttachmentService(db, ctx.tenant.id)
@@ -441,7 +458,11 @@ async def get_attachment(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     svc = ConversationAttachmentService(db, ctx.tenant.id)
@@ -467,7 +488,11 @@ async def download_attachment(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     svc = ConversationAttachmentService(db, ctx.tenant.id)
@@ -499,7 +524,11 @@ async def delete_attachment(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     svc = ConversationAttachmentService(db, ctx.tenant.id)
@@ -526,7 +555,11 @@ async def promote_attachment(
         Conversation.tenant_id == ctx.tenant.id,
     )
     conv = (await db.execute(conv_stmt)).scalar_one_or_none()
-    if not conv or conv.status == "DELETED" or (not ctx.is_admin and conv.user_id != current_user.id):
+    if (
+        not conv
+        or conv.status == "DELETED"
+        or (not ctx.is_admin and conv.user_id != current_user.id)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
     if payload.knowledge_base_id and payload.target_knowledge_base_id:
@@ -617,4 +650,3 @@ async def get_message_feedback(
     if not fb:
         return None
     return MessageFeedbackResponse.model_validate(fb)
-

@@ -25,7 +25,6 @@ from app.services.tools.ssrf import SSRFSecurityError, validate_outbound_url
 router = APIRouter(prefix="/mcp", tags=["MCP Connections"])
 
 
-
 @router.get("/connections", response_model=list[MCPConnectionResponse])
 async def list_mcp_connections(
     db: AsyncSession = Depends(get_db),
@@ -41,7 +40,9 @@ async def list_mcp_connections(
     return [MCPConnectionResponse.model_validate(c) for c in results]
 
 
-@router.post("/connections", response_model=MCPConnectionResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/connections", response_model=MCPConnectionResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_mcp_connection(
     payload: MCPConnectionCreateRequest,
     db: AsyncSession = Depends(get_db),
@@ -78,7 +79,6 @@ async def create_mcp_connection(
     if payload.credential:
         encrypted_token = encrypt_secret(payload.credential)
 
-
     connection = MCPConnection(
         tenant_id=tenant_ctx.tenant.id,
         user_id=current_user.id if payload.is_personal else None,
@@ -110,7 +110,9 @@ async def get_mcp_connection(
     )
     conn = (await db.execute(stmt)).scalar_one_or_none()
     if not conn:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found."
+        )
     return MCPConnectionResponse.model_validate(conn)
 
 
@@ -127,7 +129,9 @@ async def discover_mcp_tools(
     )
     conn = (await db.execute(stmt)).scalar_one_or_none()
     if not conn:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found."
+        )
 
     decrypted_token = None
     if conn.encrypted_credential:
@@ -142,7 +146,9 @@ async def discover_mcp_tools(
     except (MCPClientError, SSRFSecurityError) as err:
         conn.connection_status = "ERROR"
         await db.commit()
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"MCP Discovery failed: {str(err)}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"MCP Discovery failed: {str(err)}"
+        )
 
 
 @router.post("/connections/{connection_id}/approve-tools", response_model=MCPConnectionResponse)
@@ -159,12 +165,13 @@ async def approve_mcp_tools(
     )
     conn = (await db.execute(stmt)).scalar_one_or_none()
     if not conn:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found."
+        )
 
     decrypted_token = None
     if conn.encrypted_credential:
         decrypted_token = decrypt_secret(conn.encrypted_credential)
-
 
     # Discover current tools to get exact fingerprints
     try:
@@ -173,7 +180,9 @@ async def approve_mcp_tools(
             auth_token=decrypted_token,
         )
     except Exception as err:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Could not verify tools: {err}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Could not verify tools: {err}"
+        )
 
     approved_list = []
     discovered_map = {t["name"]: t for t in discovered}
@@ -201,7 +210,9 @@ async def delete_mcp_connection(
     )
     conn = (await db.execute(stmt)).scalar_one_or_none()
     if not conn:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="MCP connection not found."
+        )
 
     await db.delete(conn)
     await db.commit()

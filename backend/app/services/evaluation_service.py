@@ -48,9 +48,7 @@ class EvaluationService:
         """List all datasets accessible to this tenant (tenant-owned or system benchmarks)."""
         stmt = (
             select(EvalDataset)
-            .where(
-                (EvalDataset.tenant_id == self.tenant_id) | (EvalDataset.is_system.is_(True))
-            )
+            .where((EvalDataset.tenant_id == self.tenant_id) | (EvalDataset.is_system.is_(True)))
             .options(selectinload(EvalDataset.items))
             .order_by(EvalDataset.is_system.desc(), EvalDataset.created_at.desc())
         )
@@ -250,18 +248,22 @@ class EvaluationService:
                         for r in search_resp.results:
                             chunk_id_str = str(r.chunk_id)
                             retrieved_chunk_ids.append(chunk_id_str)
-                            retrieved_chunks.append({
-                                "chunk_id": chunk_id_str,
-                                "document_name": r.document_name,
-                                "score": r.score,
-                                "content": r.content[:300],
-                            })
+                            retrieved_chunks.append(
+                                {
+                                    "chunk_id": chunk_id_str,
+                                    "document_name": r.document_name,
+                                    "score": r.score,
+                                    "content": r.content[:300],
+                                }
+                            )
                             contexts.append(r.content)
-                            citations.append({
-                                "chunk_id": chunk_id_str,
-                                "document_name": r.document_name,
-                                "snippet": r.content[:150],
-                            })
+                            citations.append(
+                                {
+                                    "chunk_id": chunk_id_str,
+                                    "document_name": r.document_name,
+                                    "snippet": r.content[:150],
+                                }
+                            )
                     except Exception:
                         # Continue gracefully on retrieval error
                         pass
@@ -287,7 +289,9 @@ class EvaluationService:
                 n_score = ndcg_at_k(retrieved_chunk_ids, item.expected_chunk_ids, k=k_val)
                 hit_score = hit_rate_at_k(retrieved_chunk_ids, item.expected_chunk_ids, k=k_val)
                 f_score = calculate_faithfulness(generated_answer, contexts)
-                c_metrics = calculate_citation_metrics(citations, retrieved_chunk_ids, retrieved_chunks=retrieved_chunks)
+                c_metrics = calculate_citation_metrics(
+                    citations, retrieved_chunk_ids, retrieved_chunks=retrieved_chunks
+                )
                 cit_score = c_metrics["citation_score"]
                 abst_score = calculate_abstention_accuracy(generated_answer, item.is_unanswerable)
                 rel_score = calculate_context_relevance(item.question, contexts)
@@ -329,17 +333,33 @@ class EvaluationService:
             eval_run.metrics_summary = {
                 "total_items": item_count,
                 "mean_recall_at_5": round(sum(recalls) / item_count, 4) if item_count else 0.0,
-                "mean_precision_at_5": round(sum(precisions) / item_count, 4) if item_count else 0.0,
+                "mean_precision_at_5": round(sum(precisions) / item_count, 4)
+                if item_count
+                else 0.0,
                 "mean_mrr": round(sum(mrrs) / item_count, 4) if item_count else 0.0,
                 "mean_ndcg": round(sum(ndcgs) / item_count, 4) if item_count else 0.0,
                 "mean_hit_rate": round(sum(hit_rates) / item_count, 4) if item_count else 0.0,
-                "mean_faithfulness": round(sum(faithfulnesses) / item_count, 4) if item_count else 0.0,
-                "mean_citation_score": round(sum(citation_scores) / item_count, 4) if item_count else 0.0,
-                "mean_citation_validity": round(sum(citation_validities) / item_count, 4) if item_count else 0.0,
-                "mean_citation_correctness": round(sum(citation_correctnesses) / item_count, 4) if item_count else 0.0,
-                "mean_abstention_accuracy": round(sum(abstentions) / item_count, 4) if item_count else 0.0,
-                "mean_context_relevance": round(sum(relevances) / item_count, 4) if item_count else 0.0,
-                "mean_answer_completeness": round(sum(completenesses) / item_count, 4) if item_count else 0.0,
+                "mean_faithfulness": round(sum(faithfulnesses) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_citation_score": round(sum(citation_scores) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_citation_validity": round(sum(citation_validities) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_citation_correctness": round(sum(citation_correctnesses) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_abstention_accuracy": round(sum(abstentions) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_context_relevance": round(sum(relevances) / item_count, 4)
+                if item_count
+                else 0.0,
+                "mean_answer_completeness": round(sum(completenesses) / item_count, 4)
+                if item_count
+                else 0.0,
                 "total_unsupported_claims": sum(len(u) for u in all_unsupported),
                 "mean_latency_ms": int(sum(latencies) / item_count) if item_count else 0,
                 "unanswerable_tested": sum(1 for itm in dataset.items if itm.is_unanswerable),
@@ -360,9 +380,7 @@ class EvaluationService:
 
         await self.session.commit()
         stmt = (
-            select(EvalRun)
-            .where(EvalRun.id == eval_run.id)
-            .options(selectinload(EvalRun.results))
+            select(EvalRun).where(EvalRun.id == eval_run.id).options(selectinload(EvalRun.results))
         )
         return (await self.session.execute(stmt)).scalar_one()
 
@@ -378,13 +396,25 @@ class EvaluationService:
         sum_b = run_b.metrics_summary or {}
 
         metrics_delta = {
-            "recall_delta": round(sum_b.get("mean_recall_at_5", 0.0) - sum_a.get("mean_recall_at_5", 0.0), 4),
-            "precision_delta": round(sum_b.get("mean_precision_at_5", 0.0) - sum_a.get("mean_precision_at_5", 0.0), 4),
+            "recall_delta": round(
+                sum_b.get("mean_recall_at_5", 0.0) - sum_a.get("mean_recall_at_5", 0.0), 4
+            ),
+            "precision_delta": round(
+                sum_b.get("mean_precision_at_5", 0.0) - sum_a.get("mean_precision_at_5", 0.0), 4
+            ),
             "mrr_delta": round(sum_b.get("mean_mrr", 0.0) - sum_a.get("mean_mrr", 0.0), 4),
             "ndcg_delta": round(sum_b.get("mean_ndcg", 0.0) - sum_a.get("mean_ndcg", 0.0), 4),
-            "faithfulness_delta": round(sum_b.get("mean_faithfulness", 0.0) - sum_a.get("mean_faithfulness", 0.0), 4),
-            "citation_delta": round(sum_b.get("mean_citation_score", 0.0) - sum_a.get("mean_citation_score", 0.0), 4),
-            "abstention_delta": round(sum_b.get("mean_abstention_accuracy", 0.0) - sum_a.get("mean_abstention_accuracy", 0.0), 4),
+            "faithfulness_delta": round(
+                sum_b.get("mean_faithfulness", 0.0) - sum_a.get("mean_faithfulness", 0.0), 4
+            ),
+            "citation_delta": round(
+                sum_b.get("mean_citation_score", 0.0) - sum_a.get("mean_citation_score", 0.0), 4
+            ),
+            "abstention_delta": round(
+                sum_b.get("mean_abstention_accuracy", 0.0)
+                - sum_a.get("mean_abstention_accuracy", 0.0),
+                4,
+            ),
             "latency_delta_ms": sum_b.get("mean_latency_ms", 0) - sum_a.get("mean_latency_ms", 0),
         }
 
@@ -398,4 +428,3 @@ class EvaluationService:
             "assistant_a_config": sum_a.get("assistant_config", {}),
             "assistant_b_config": sum_b.get("assistant_config", {}),
         }
-

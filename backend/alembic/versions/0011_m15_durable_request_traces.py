@@ -27,10 +27,22 @@ def upgrade() -> None:
         "request_traces",
         sa.Column("id", sa.Uuid(), primary_key=True, nullable=False),
         sa.Column("trace_id", sa.String(36), nullable=False),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("assistant_id", sa.Uuid(), sa.ForeignKey("assistants.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "assistant_id",
+            sa.Uuid(),
+            sa.ForeignKey("assistants.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("assistant_name", sa.String(100), nullable=False, server_default="Assistant"),
-        sa.Column("conversation_id", sa.Uuid(), sa.ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "conversation_id",
+            sa.Uuid(),
+            sa.ForeignKey("conversations.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("traffic_type", sa.String(50), nullable=False, server_default="internal"),
         sa.Column("status", sa.String(20), nullable=False, server_default="RUNNING"),
         sa.Column("error_category", sa.String(50), nullable=True),
@@ -54,7 +66,9 @@ def upgrade() -> None:
         sa.Column("input_preview", sa.Text(), nullable=True),
         sa.Column("output_preview", sa.Text(), nullable=True),
         sa.Column("has_preview", sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
     )
 
@@ -88,12 +102,22 @@ def upgrade() -> None:
     # 2. observability_policies table
     op.create_table(
         "observability_policies",
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True, nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.Uuid(),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            primary_key=True,
+            nullable=False,
+        ),
         sa.Column("capture_mode", sa.String(20), nullable=False, server_default="METADATA_ONLY"),
         sa.Column("max_preview_length", sa.Integer(), nullable=False, server_default="250"),
         sa.Column("retention_days", sa.Integer(), nullable=False, server_default="30"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
     )
 
 

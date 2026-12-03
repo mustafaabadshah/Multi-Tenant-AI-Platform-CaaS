@@ -16,6 +16,7 @@ from app.core.config import settings
 
 class SearchResponse(dict):
     """Dictionary subclass providing dot-attribute access for convenience."""
+
     @property
     def total(self) -> int:
         return self.get("result_count", len(self.get("results", [])))
@@ -36,7 +37,9 @@ class WebSearchProvider(abc.ABC):
     """Abstract base class for terms-compliant web search providers."""
 
     @abc.abstractmethod
-    async def search(self, query: str, max_results: int = 5, count: Optional[int] = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, max_results: int = 5, count: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         """Execute a web search and return normalized results."""
         pass
 
@@ -83,7 +86,9 @@ class MockSearchProvider(WebSearchProvider):
         },
     ]
 
-    async def search(self, query: str, max_results: int = 5, count: Optional[int] = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, max_results: int = 5, count: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         limit = count if count is not None else max_results
         q_lower = query.lower()
         matched: list[dict[str, Any]] = []
@@ -111,15 +116,17 @@ class MockSearchProvider(WebSearchProvider):
 
         results = []
         for rank, item in enumerate(matched[:limit], start=1):
-            results.append({
-                "title": item["title"],
-                "url": item["url"],
-                "snippet": item["snippet"],
-                "source": item["source"],
-                "domain": item.get("domain", item["source"]),
-                "publication_date": item.get("publication_date"),
-                "rank": rank,
-            })
+            results.append(
+                {
+                    "title": item["title"],
+                    "url": item["url"],
+                    "snippet": item["snippet"],
+                    "source": item["source"],
+                    "domain": item.get("domain", item["source"]),
+                    "publication_date": item.get("publication_date"),
+                    "rank": rank,
+                }
+            )
         return results
 
 
@@ -129,7 +136,9 @@ class BraveSearchProvider(WebSearchProvider):
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key
 
-    async def search(self, query: str, max_results: int = 5, count: Optional[int] = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, max_results: int = 5, count: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         if not self.api_key:
             return []
 
@@ -147,22 +156,26 @@ class BraveSearchProvider(WebSearchProvider):
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(endpoint, headers=headers, params=params)
             if resp.status_code != 200:
-                raise ValueError(f"Brave Search API error HTTP {resp.status_code}: {resp.text[:200]}")
+                raise ValueError(
+                    f"Brave Search API error HTTP {resp.status_code}: {resp.text[:200]}"
+                )
 
             data = resp.json()
             web_results = data.get("web", {}).get("results", [])
 
             results = []
             for rank, r in enumerate(web_results[:limit], start=1):
-                results.append({
-                    "title": r.get("title", ""),
-                    "url": r.get("url", ""),
-                    "snippet": r.get("description", ""),
-                    "source": r.get("meta_url", {}).get("hostname", ""),
-                    "domain": r.get("meta_url", {}).get("hostname", ""),
-                    "publication_date": r.get("page_age"),
-                    "rank": rank,
-                })
+                results.append(
+                    {
+                        "title": r.get("title", ""),
+                        "url": r.get("url", ""),
+                        "snippet": r.get("description", ""),
+                        "source": r.get("meta_url", {}).get("hostname", ""),
+                        "domain": r.get("meta_url", {}).get("hostname", ""),
+                        "publication_date": r.get("page_age"),
+                        "rank": rank,
+                    }
+                )
             return results
 
 
@@ -184,7 +197,9 @@ class ArxivSearchProvider(WebSearchProvider):
     _lock: asyncio.Lock = asyncio.Lock()
     _last_request_time: float = 0.0
 
-    async def search(self, query: str, max_results: int = 5, count: Optional[int] = None) -> list[dict[str, Any]]:
+    async def search(
+        self, query: str, max_results: int = 5, count: Optional[int] = None
+    ) -> list[dict[str, Any]]:
         limit = count if count is not None else max_results
         bounded_limit = min(max(limit, 1), 10)
 
@@ -223,7 +238,9 @@ class ArxivSearchProvider(WebSearchProvider):
                 await asyncio.sleep(self.RATE_LIMIT_INTERVAL - elapsed)
             self._last_request_time = time.monotonic()
 
-            async with httpx.AsyncClient(timeout=15.0, headers=headers, follow_redirects=True, max_redirects=3) as client:
+            async with httpx.AsyncClient(
+                timeout=15.0, headers=headers, follow_redirects=True, max_redirects=3
+            ) as client:
                 try:
                     resp = await client.get(self.BASE_URL, params=params)
                 except httpx.TimeoutException:
@@ -232,13 +249,17 @@ class ArxivSearchProvider(WebSearchProvider):
                     raise ValueError(f"ArXiv API network error: {req_err}")
 
                 if resp.status_code in (429, 503):
-                    raise ValueError(f"ArXiv API rate limited or temporarily unavailable (HTTP {resp.status_code}). Please retry after backoff.")
+                    raise ValueError(
+                        f"ArXiv API rate limited or temporarily unavailable (HTTP {resp.status_code}). Please retry after backoff."
+                    )
                 if resp.status_code != 200:
                     raise ValueError(f"ArXiv API HTTP error {resp.status_code}: {resp.text[:200]}")
 
                 raw_bytes = resp.content
                 if len(raw_bytes) > self.MAX_RESPONSE_BYTES:
-                    raise ValueError(f"ArXiv API response exceeded maximum allowable size ({len(raw_bytes)} bytes)")
+                    raise ValueError(
+                        f"ArXiv API response exceeded maximum allowable size ({len(raw_bytes)} bytes)"
+                    )
 
                 raw_text = resp.text
                 if "<!ENTITY" in raw_text or ("<!DOCTYPE" in raw_text and "SYSTEM" in raw_text):
@@ -259,8 +280,16 @@ class ArxivSearchProvider(WebSearchProvider):
                     pub_node = entry.find("atom:published", ns)
                     updated_node = entry.find("atom:updated", ns)
 
-                    raw_title = title_node.text.strip().replace("\n", " ") if title_node is not None and title_node.text else "Academic Research"
-                    raw_summary = summary_node.text.strip().replace("\n", " ") if summary_node is not None and summary_node.text else ""
+                    raw_title = (
+                        title_node.text.strip().replace("\n", " ")
+                        if title_node is not None and title_node.text
+                        else "Academic Research"
+                    )
+                    raw_summary = (
+                        summary_node.text.strip().replace("\n", " ")
+                        if summary_node is not None and summary_node.text
+                        else ""
+                    )
                     raw_id = id_node.text.strip() if id_node is not None and id_node.text else ""
 
                     # Canonicalize URL to HTTPS
@@ -281,21 +310,33 @@ class ArxivSearchProvider(WebSearchProvider):
                     ]
                     authors_str = ", ".join(authors[:5]) + (" et al." if len(authors) > 5 else "")
 
-                    pub_date = pub_node.text.strip()[:10] if pub_node is not None and pub_node.text else None
-                    updated_date = updated_node.text.strip()[:10] if updated_node is not None and updated_node.text else None
+                    pub_date = (
+                        pub_node.text.strip()[:10]
+                        if pub_node is not None and pub_node.text
+                        else None
+                    )
+                    updated_date = (
+                        updated_node.text.strip()[:10]
+                        if updated_node is not None and updated_node.text
+                        else None
+                    )
 
-                    results.append({
-                        "title": raw_title,
-                        "url": url,
-                        "snippet": raw_summary[:400] + ("..." if len(raw_summary) > 400 else "") if raw_summary else "",
-                        "source": "arXiv Preprint",
-                        "domain": "arxiv.org",
-                        "authors": authors_str,
-                        "publication_date": pub_date,
-                        "updated_date": updated_date,
-                        "is_preprint": True,
-                        "rank": rank,
-                    })
+                    results.append(
+                        {
+                            "title": raw_title,
+                            "url": url,
+                            "snippet": raw_summary[:400] + ("..." if len(raw_summary) > 400 else "")
+                            if raw_summary
+                            else "",
+                            "source": "arXiv Preprint",
+                            "domain": "arxiv.org",
+                            "authors": authors_str,
+                            "publication_date": pub_date,
+                            "updated_date": updated_date,
+                            "is_preprint": True,
+                            "rank": rank,
+                        }
+                    )
                 return results
 
 
@@ -316,7 +357,9 @@ class WebSearchService:
             return self._provider
 
         # Check for configured Brave Search API key in environment
-        brave_key = os.environ.get("BRAVE_SEARCH_API_KEY") or getattr(settings, "BRAVE_SEARCH_API_KEY", None)
+        brave_key = os.environ.get("BRAVE_SEARCH_API_KEY") or getattr(
+            settings, "BRAVE_SEARCH_API_KEY", None
+        )
         if brave_key:
             return BraveSearchProvider(brave_key)
 
@@ -325,21 +368,50 @@ class WebSearchService:
 
         # Explicit academic indicators
         academic_explicit = (
-            "arxiv", "paper", "papers", "literature", "preprint", "preprints",
-            "academic", "journal", "scholar", "citation", "citations", "publication", "publications",
+            "arxiv",
+            "paper",
+            "papers",
+            "literature",
+            "preprint",
+            "preprints",
+            "academic",
+            "journal",
+            "scholar",
+            "citation",
+            "citations",
+            "publication",
+            "publications",
         )
         has_academic_marker = any(kw in q_lower for kw in academic_explicit)
 
         # Research intent markers combined with scientific / machine-learning topics
         research_markers = (
-            "research", "study", "survey", "benchmark", "baseline", "compare",
-            "evaluation", "state of the art", "sota",
+            "research",
+            "study",
+            "survey",
+            "benchmark",
+            "baseline",
+            "compare",
+            "evaluation",
+            "state of the art",
+            "sota",
         )
         scientific_domains = (
-            "forecasting", "irradiance", "solar", "deep learning", "neural",
-            "transformer", "lstm", "lightgbm", "algorithm", "rmse", "ghi",
+            "forecasting",
+            "irradiance",
+            "solar",
+            "deep learning",
+            "neural",
+            "transformer",
+            "lstm",
+            "lightgbm",
+            "algorithm",
+            "rmse",
+            "ghi",
         )
-        has_research_combo = any(rm in q_lower for rm in research_markers) and any(sd in q_lower for sd in scientific_domains)
+        has_research_combo = any(rm in q_lower for rm in research_markers) and any(
+            sd in q_lower for sd in scientific_domains
+        )
 
         if has_academic_marker or has_research_combo:
             return ArxivSearchProvider()
@@ -350,47 +422,57 @@ class WebSearchService:
 
         return None
 
-    async def search(self, query: str, max_results: int = 5, count: Optional[int] = None) -> SearchResponse:
+    async def search(
+        self, query: str, max_results: int = 5, count: Optional[int] = None
+    ) -> SearchResponse:
         """Search the public web and return normalized results."""
         clean_query = query.strip()
         limit = count if count is not None else max_results
 
         if not clean_query:
-            return SearchResponse({
-                "query": "",
-                "results": [],
-                "status": "EMPTY_QUERY",
-                "message": "Search query cannot be empty.",
-                "result_count": 0,
-            })
+            return SearchResponse(
+                {
+                    "query": "",
+                    "results": [],
+                    "status": "EMPTY_QUERY",
+                    "message": "Search query cannot be empty.",
+                    "result_count": 0,
+                }
+            )
 
         provider = self._resolve_provider(clean_query)
         if not provider:
-            return SearchResponse({
-                "query": clean_query,
-                "results": [],
-                "status": "NOT_CONFIGURED",
-                "message": "Web search provider is not configured. Direct URL reading is still available.",
-                "result_count": 0,
-            })
+            return SearchResponse(
+                {
+                    "query": clean_query,
+                    "results": [],
+                    "status": "NOT_CONFIGURED",
+                    "message": "Web search provider is not configured. Direct URL reading is still available.",
+                    "result_count": 0,
+                }
+            )
 
         bounded_limit = min(max(limit, 1), 10)
         try:
             results = await provider.search(clean_query, max_results=bounded_limit)
-            return SearchResponse({
-                "query": clean_query,
-                "results": results,
-                "status": "SUCCESS",
-                "result_count": len(results),
-            })
+            return SearchResponse(
+                {
+                    "query": clean_query,
+                    "results": results,
+                    "status": "SUCCESS",
+                    "result_count": len(results),
+                }
+            )
         except Exception as err:
-            return SearchResponse({
-                "query": clean_query,
-                "results": [],
-                "status": "PROVIDER_ERROR",
-                "message": f"Search failed: {err}",
-                "result_count": 0,
-            })
+            return SearchResponse(
+                {
+                    "query": clean_query,
+                    "results": [],
+                    "status": "PROVIDER_ERROR",
+                    "message": f"Search failed: {err}",
+                    "result_count": 0,
+                }
+            )
 
 
 def get_web_search_service(tenant_id: Optional[uuid.UUID] = None) -> WebSearchService:

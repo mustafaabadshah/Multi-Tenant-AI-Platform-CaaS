@@ -139,7 +139,9 @@ class EvalRunResult(Base, UUIDPrimaryKeyMixin):
         index=True,
     )
     generated_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    retrieved_chunks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    retrieved_chunks: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     recall_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     mrr_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)

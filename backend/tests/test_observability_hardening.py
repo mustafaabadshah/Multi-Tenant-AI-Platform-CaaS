@@ -125,7 +125,9 @@ async def test_telemetry_database_failure_isolation():
 
     # Create a mock session that intentionally raises a DB connection/timeout error
     mock_failing_session = AsyncMock()
-    mock_failing_session.execute.side_effect = RuntimeError("Database connection timeout during telemetry persist")
+    mock_failing_session.execute.side_effect = RuntimeError(
+        "Database connection timeout during telemetry persist"
+    )
     mock_failing_session.rollback = AsyncMock()
 
     # Call persist_to_database with the failing session; it MUST NOT raise
@@ -158,7 +160,9 @@ async def test_idempotent_trace_upsert(db_session: AsyncSession, seed_data: dict
     await tracer.persist_to_database(trace, session=db_session)
 
     # Verify record was inserted
-    res1 = await db_session.execute(select(RequestTrace).where(RequestTrace.trace_id == trace.trace_id))
+    res1 = await db_session.execute(
+        select(RequestTrace).where(RequestTrace.trace_id == trace.trace_id)
+    )
     record1 = res1.scalar_one_or_none()
     assert record1 is not None
     assert record1.status == "RUNNING"
@@ -174,7 +178,9 @@ async def test_idempotent_trace_upsert(db_session: AsyncSession, seed_data: dict
     await tracer.persist_to_database(trace, session=db_session)
 
     # Verify record was updated in place, no duplicate row
-    res2 = await db_session.execute(select(RequestTrace).where(RequestTrace.trace_id == trace.trace_id))
+    res2 = await db_session.execute(
+        select(RequestTrace).where(RequestTrace.trace_id == trace.trace_id)
+    )
     records = res2.scalars().all()
     assert len(records) == 1
     assert records[0].status == "COMPLETED"
@@ -224,22 +230,29 @@ async def test_non_admin_preview_masking_security(
         "Authorization": f"Bearer {seed_data['token_a_employee']}",
         "X-Tenant-ID": str(tenant_a.id),
     }
-    unauthorized_resp = await client.get(f"/api/v1/observability/traces/{trace_id}", headers=headers_member)
+    unauthorized_resp = await client.get(
+        f"/api/v1/observability/traces/{trace_id}", headers=headers_member
+    )
     assert unauthorized_resp.status_code == 403
 
     # 2. Grant USAGE_READ to employee role, but keep is_admin=False
     from app.models.role import Permission, Role, RolePermission
+
     usage_perm_stmt = select(Permission).where(Permission.name == "usage:read")
     usage_perm = (await db_session.execute(usage_perm_stmt)).scalar_one_or_none()
     if usage_perm:
         emp_role_stmt = select(Role).where(Role.name == "Employee")
         emp_role = (await db_session.execute(emp_role_stmt)).scalar_one_or_none()
         if emp_role:
-            db_session.add(RolePermission(id=uuid.uuid4(), role_id=emp_role.id, permission_id=usage_perm.id))
+            db_session.add(
+                RolePermission(id=uuid.uuid4(), role_id=emp_role.id, permission_id=usage_perm.id)
+            )
             await db_session.commit()
 
             # Query as non-admin with USAGE_READ -> 200 OK, but preview fields MUST be None/False
-            member_resp = await client.get(f"/api/v1/observability/traces/{trace_id}", headers=headers_member)
+            member_resp = await client.get(
+                f"/api/v1/observability/traces/{trace_id}", headers=headers_member
+            )
             assert member_resp.status_code == 200
             member_data = member_resp.json()
             assert member_data["input_preview"] is None

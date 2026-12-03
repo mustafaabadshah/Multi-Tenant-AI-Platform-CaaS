@@ -79,7 +79,9 @@ class InvitationService:
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def cancel_invitation(self, invitation_id: uuid.UUID, tenant_id: uuid.UUID) -> Invitation | None:
+    async def cancel_invitation(
+        self, invitation_id: uuid.UUID, tenant_id: uuid.UUID
+    ) -> Invitation | None:
         """Mark an invitation cancelled within a tenant."""
         stmt = select(Invitation).where(
             Invitation.id == invitation_id,
@@ -93,4 +95,3 @@ class InvitationService:
         invitation.is_cancelled = True
         await self.session.flush()
         return invitation
-

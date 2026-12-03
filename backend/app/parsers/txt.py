@@ -29,7 +29,9 @@ class TextParser(DocumentParser):
         """Validate if content is non-null text."""
         return len(content) > 0 and not content.startswith(b"\x00")
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
 

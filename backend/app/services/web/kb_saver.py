@@ -20,6 +20,7 @@ from app.storage import sanitize_filename
 
 class WebSaveMode(str, Enum):
     """Storage mode for saving web sources to a Knowledge Base."""
+
     REFERENCE = "REFERENCE"
     NOTES = "NOTES"
     FULL_CONTENT = "FULL_CONTENT"
@@ -29,7 +30,9 @@ class WebSaveMode(str, Enum):
 class WebKBSaveService:
     """Safely saves web sources into a designated Knowledge Base."""
 
-    def __init__(self, session: AsyncSession, tenant_id: uuid.UUID, user_id: Optional[uuid.UUID] = None):
+    def __init__(
+        self, session: AsyncSession, tenant_id: uuid.UUID, user_id: Optional[uuid.UUID] = None
+    ):
         self.session = session
         self.tenant_id = tenant_id
         self.user_id = user_id
@@ -48,7 +51,9 @@ class WebKBSaveService:
         canonical_url = url.strip()
         domain = urlparse(canonical_url).netloc.lower()
 
-        raw_mode = storage_mode.value if isinstance(storage_mode, WebSaveMode) else (storage_mode or mode)
+        raw_mode = (
+            storage_mode.value if isinstance(storage_mode, WebSaveMode) else (storage_mode or mode)
+        )
         normalized_mode = str(raw_mode).upper()
         if normalized_mode not in ("FULL_CONTENT", "SEARCHABLE_CONTENT", "NOTES", "REFERENCE"):
             normalized_mode = "REFERENCE"
@@ -84,11 +89,13 @@ class WebKBSaveService:
             doc.filename = clean_title
             doc.updated_at = datetime.now(timezone.utc)
             meta = doc.metadata_json or {}
-            meta.update({
-                "storage_mode": normalized_mode,
-                "notes": notes or meta.get("notes"),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-            })
+            meta.update(
+                {
+                    "storage_mode": normalized_mode,
+                    "notes": notes or meta.get("notes"),
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
             doc.metadata_json = meta
         else:
             safe_name = sanitize_filename(clean_title)[:255] or f"web_{uuid.uuid4().hex[:8]}.html"
@@ -122,7 +129,11 @@ class WebKBSaveService:
         # 4. Handle Chunks and Versioning based on mode
         chunks_to_create: list[str] = []
         text_to_chunk = ""
-        if normalized_mode in ("FULL_CONTENT", "SEARCHABLE_CONTENT") and extracted_text and extracted_text.strip():
+        if (
+            normalized_mode in ("FULL_CONTENT", "SEARCHABLE_CONTENT")
+            and extracted_text
+            and extracted_text.strip()
+        ):
             text_to_chunk = extracted_text
         elif normalized_mode == "NOTES" and notes and notes.strip():
             text_to_chunk = notes

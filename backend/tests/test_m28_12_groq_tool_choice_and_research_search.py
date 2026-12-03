@@ -2,24 +2,19 @@
 Provider Compatibility, Citation & Markdown Quality.
 """
 
-import asyncio
 import json
 import uuid
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import pytest
 
 from app.assistant_runtime.context import build_rag_context, normalize_markdown
 from app.assistant_runtime.runtime import AssistantRuntime, format_user_facing_error
 from app.llm.base import (
     LLMConfig,
     LLMMessage,
-    LLMStreamChunk,
-    LLMStreamInterruptedError,
     LLMToolCallUnsupportedError,
 )
-from app.llm.capabilities import get_model_capability_registry
 from app.llm.providers.groq_provider import GroqLLMProvider
 from app.llm.providers.openai_provider import OpenAICompatibleLLMProvider
 from app.observability.policy import ErrorCategory, categorize_error
@@ -30,10 +25,10 @@ from app.services.research.academic_search import (
 from app.services.web.search import ArxivSearchProvider
 from app.vectorstores.base import VectorSearchResult
 
-
 # ==============================================================================
 # 1. Groq Tool-Choice Request Construction & Normalization
 # ==============================================================================
+
 
 def test_groq_normalize_config_preserves_tools_and_tool_choice():
     provider = GroqLLMProvider()
@@ -53,7 +48,11 @@ def test_groq_normalize_config_preserves_tools_and_tool_choice():
     normalized = provider._normalize_config(cfg)
     assert normalized.tools == tools
     assert normalized.tool_choice == "auto"
-    assert normalized.model in ("openai/gpt-oss-20b", "llama-3.3-70b-versatile", "openai/gpt-oss-120b")
+    assert normalized.model in (
+        "openai/gpt-oss-20b",
+        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
+    )
 
 
 def test_groq_normalize_config_without_tools():
@@ -74,7 +73,7 @@ def test_openai_compatible_payload_formats_tools_and_tool_choice():
             "input_schema": {"type": "object", "properties": {"expr": {"type": "string"}}},
         }
     ]
-    cfg = LLMConfig(
+    LLMConfig(
         provider="groq",
         model="llama-3.3-70b-versatile",
         api_key="gsk_test_key",
@@ -97,7 +96,13 @@ def test_openai_compatible_payload_with_tool_call_and_response():
         LLMMessage(
             role="assistant",
             content="",
-            tool_calls=[{"id": "call_123", "type": "function", "function": {"name": "calc", "arguments": '{"expr": "5*5"}'}}],
+            tool_calls=[
+                {
+                    "id": "call_123",
+                    "type": "function",
+                    "function": {"name": "calc", "arguments": '{"expr": "5*5"}'},
+                }
+            ],
         ),
         LLMMessage(role="tool", content='{"result": 25}', tool_call_id="call_123"),
     ]
@@ -112,22 +117,30 @@ def test_openai_compatible_payload_with_tool_call_and_response():
 # 2. Provider Error Classification & Tool-Choice Conflicts
 # ==============================================================================
 
+
 def test_groq_tool_choice_error_classification_in_handle_http_error():
     provider = OpenAICompatibleLLMProvider(name="groq")
-    err_json = json.dumps({
-        "error": {
-            "message": "Tool choice is none, but model called a tool",
-            "type": "invalid_request_error",
-            "code": "tool_use_failed",
+    err_json = json.dumps(
+        {
+            "error": {
+                "message": "Tool choice is none, but model called a tool",
+                "type": "invalid_request_error",
+                "code": "tool_use_failed",
+            }
         }
-    })
+    )
     with pytest.raises(LLMToolCallUnsupportedError) as exc_info:
         provider._handle_http_error(400, err_json)
-    assert "Tool choice is none" in str(exc_info.value) or "tool choice conflict" in str(exc_info.value).lower()
+    assert (
+        "Tool choice is none" in str(exc_info.value)
+        or "tool choice conflict" in str(exc_info.value).lower()
+    )
 
 
 def test_groq_tool_choice_error_categorization_in_observability():
-    err = LLMToolCallUnsupportedError("Provider 'groq' stream error: Tool choice is none, but model called a tool")
+    err = LLMToolCallUnsupportedError(
+        "Provider 'groq' stream error: Tool choice is none, but model called a tool"
+    )
     cat, summary = categorize_error(err)
     assert cat == ErrorCategory.TOOL_ERROR
     assert "tool choice conflict" in summary.lower() or "tool action" in summary.lower()
@@ -136,12 +149,16 @@ def test_groq_tool_choice_error_categorization_in_observability():
 def test_user_facing_error_formatting_for_tool_unsupported():
     err = LLMToolCallUnsupportedError("Tool choice is none, but model called a tool")
     msg = format_user_facing_error(err)
-    assert msg == "This model couldn't complete the requested tool action. Please retry or choose a compatible model."
+    assert (
+        msg
+        == "This model couldn't complete the requested tool action. Please retry or choose a compatible model."
+    )
 
 
 # ==============================================================================
 # 3. Academic Search Intent Classification
 # ==============================================================================
+
 
 @pytest.mark.parametrize(
     "query,expected_academic,expected_topic,expected_comp,expected_recent",
@@ -204,7 +221,9 @@ def test_user_facing_error_formatting_for_tool_unsupported():
         ),
     ],
 )
-def test_detect_academic_search_intent(query, expected_academic, expected_topic, expected_comp, expected_recent):
+def test_detect_academic_search_intent(
+    query, expected_academic, expected_topic, expected_comp, expected_recent
+):
     is_acad, topic, wants_comp, wants_rec = detect_academic_search_intent(query)
     assert is_acad == expected_academic
     if expected_topic:
@@ -216,6 +235,7 @@ def test_detect_academic_search_intent(query, expected_academic, expected_topic,
 # ==============================================================================
 # 4. arXiv Search Quality, User-Agent, and Bounded Preflight
 # ==============================================================================
+
 
 @pytest.mark.asyncio
 async def test_arxiv_search_provider_user_agent_and_formatting():
@@ -289,7 +309,11 @@ async def test_execute_academic_search_preflight_normalizes_vector_results():
 
 @pytest.mark.asyncio
 async def test_execute_academic_search_preflight_graceful_timeout():
-    with patch.object(ArxivSearchProvider, "search", side_effect=ValueError("ArXiv API request timed out after 15 seconds.")):
+    with patch.object(
+        ArxivSearchProvider,
+        "search",
+        side_effect=ValueError("ArXiv API request timed out after 15 seconds."),
+    ):
         chunks = await execute_academic_search_preflight("solar forecasting")
     assert chunks == []
 
@@ -298,10 +322,11 @@ async def test_execute_academic_search_preflight_graceful_timeout():
 # 5. Security & Tool Execution Guardrails
 # ==============================================================================
 
+
 @pytest.mark.asyncio
 async def test_tool_call_loop_rejects_unregistered_tool():
     """Verify that an unregistered tool proposed by LLM is rejected and never executed."""
-    runtime = AssistantRuntime(session=AsyncMock(), tenant_id=uuid.uuid4(), user_id=uuid.uuid4())
+    AssistantRuntime(session=AsyncMock(), tenant_id=uuid.uuid4(), user_id=uuid.uuid4())
     raw_tools = [{"id": "t1", "name": "web_search", "requires_approval": False}]
 
     pending_tc = [{"id": "call_bad", "name": "malicious_eval", "arguments": {"cmd": "rm -rf"}}]
@@ -313,6 +338,7 @@ async def test_tool_call_loop_rejects_unregistered_tool():
 # ==============================================================================
 # 6. Context Assembly with tools_enabled Condition
 # ==============================================================================
+
 
 def test_build_rag_context_with_tools_enabled():
     messages, citations = build_rag_context(
@@ -336,12 +362,15 @@ def test_build_rag_context_with_tools_disabled():
     )
     system_msg = messages[0].content
     assert "Do not attempt to invoke external tool calls or functions." in system_msg
-    assert "- WEB BROWSING & TOOLS: You have access to real-time web reading tools" not in system_msg
+    assert (
+        "- WEB BROWSING & TOOLS: You have access to real-time web reading tools" not in system_msg
+    )
 
 
 # ==============================================================================
 # 7. Markdown and Code Block Normalization
 # ==============================================================================
+
 
 def test_normalize_markdown_preserves_cpp_code_blocks():
     input_text = (
@@ -375,6 +404,7 @@ def test_normalize_markdown_trailing_unclosed_code_fence():
 # 8. End-to-End Scenarios A through F Matrix
 # ==============================================================================
 
+
 def test_scenario_a_cpp_general_question_no_solar_citations():
     """Scenario A: 'Do you have knowledge of C++?' — excludes unrelated solar citations."""
     query = "Do you have knowledge of C++?"
@@ -382,6 +412,7 @@ def test_scenario_a_cpp_general_question_no_solar_citations():
     assert is_acad is False
 
     from app.assistant_runtime.runtime import filter_substantive_relevance
+
     solar_chunk = VectorSearchResult(
         chunk_id="chunk_solar_1",
         document_id="doc_solar_1",
@@ -396,11 +427,14 @@ def test_scenario_a_cpp_general_question_no_solar_citations():
 
 def test_scenario_b_uploaded_solar_paper_retrieval_no_unrelated_cpp():
     """Scenario B: 'According to my uploaded solar irradiance paper...' — preserves paper context."""
-    query = "According to my uploaded solar irradiance paper, which forecasting model performed best?"
+    query = (
+        "According to my uploaded solar irradiance paper, which forecasting model performed best?"
+    )
     is_acad, _, _, _ = detect_academic_search_intent(query)
     assert is_acad is False
 
     from app.assistant_runtime.runtime import filter_substantive_relevance
+
     solar_chunk = VectorSearchResult(
         chunk_id="chunk_solar_1",
         document_id="doc_solar_1",
@@ -433,7 +467,9 @@ def test_scenario_c_research_recommendations_no_unwanted_external_search():
 @pytest.mark.asyncio
 async def test_scenario_d_academic_search_with_uploaded_pdf_comparison():
     """Scenario D: 'Search recent solar irradiance forecasting papers and compare them with my uploaded paper.'"""
-    query = "Search recent solar irradiance forecasting papers and compare them with my uploaded paper."
+    query = (
+        "Search recent solar irradiance forecasting papers and compare them with my uploaded paper."
+    )
     is_acad, topic, wants_comp, wants_rec = detect_academic_search_intent(query)
     assert is_acad is True
     assert topic == "solar irradiance forecasting"
@@ -509,13 +545,15 @@ def test_scenario_e_direct_webpage_read_preserves_code_formatting():
 def test_scenario_f_groq_simulated_400_tool_choice_none_recovery():
     """Scenario F: Simulated Groq error 'Tool choice is none, but model called a tool'."""
     provider = OpenAICompatibleLLMProvider(name="groq")
-    groq_400_body = json.dumps({
-        "error": {
-            "message": "Tool choice is none, but model called a tool",
-            "type": "invalid_request_error",
-            "code": "tool_use_failed",
+    groq_400_body = json.dumps(
+        {
+            "error": {
+                "message": "Tool choice is none, but model called a tool",
+                "type": "invalid_request_error",
+                "code": "tool_use_failed",
+            }
         }
-    })
+    )
 
     with pytest.raises(LLMToolCallUnsupportedError) as exc_info:
         provider._handle_http_error(400, groq_400_body)
@@ -527,4 +565,3 @@ def test_scenario_f_groq_simulated_400_tool_choice_none_recovery():
     # Verify user-facing error does not crash and provides clear instructions
     user_msg = format_user_facing_error(exc_info.value)
     assert "This model couldn't complete the requested tool action" in user_msg
-

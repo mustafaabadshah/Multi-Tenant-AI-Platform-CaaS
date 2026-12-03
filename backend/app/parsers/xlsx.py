@@ -36,7 +36,9 @@ class XLSXParser(DocumentParser):
         """Validate ZIP container signature."""
         return content.startswith(b"PK\x03\x04")
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
         pages: list[ExtractedPage] = []
@@ -62,7 +64,9 @@ class XLSXParser(DocumentParser):
                 max_rows = 5000
                 for row_idx, row in enumerate(sheet.iter_rows(values_only=True)):
                     if row_idx >= max_rows:
-                        warnings.append(f"Sheet '{sheet_name}' exceeded {max_rows} rows limit; truncated.")
+                        warnings.append(
+                            f"Sheet '{sheet_name}' exceeded {max_rows} rows limit; truncated."
+                        )
                         break
                     # Filter completely empty rows
                     if any(cell is not None and str(cell).strip() != "" for cell in row):
@@ -110,7 +114,8 @@ class XLSXParser(DocumentParser):
 
             return ExtractedDocument(
                 source_filename=filename,
-                mime_type=mime_type or "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                mime_type=mime_type
+                or "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 parser_name=self.parser_name,
                 parser_version=self.parser_version,
                 title=filename,

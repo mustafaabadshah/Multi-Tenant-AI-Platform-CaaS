@@ -43,57 +43,117 @@ def categorize_error(err: Any) -> tuple[str, str]:
         LLMAuthenticationError,
         LLMModelUnavailableError,
         LLMRateLimitError,
-        LLMTimeoutError,
         LLMToolCallUnsupportedError,
     )
 
     # 1. Cancelled stream
     if "GeneratorExit" in msg or "cancelled" in msg.lower() or "client disconnected" in msg.lower():
-        return ErrorCategory.CANCELLED_STREAM, "Request stream was cancelled or disconnected by the client."
+        return (
+            ErrorCategory.CANCELLED_STREAM,
+            "Request stream was cancelled or disconnected by the client.",
+        )
 
     # 2. Quota exceeded
     if "quota exceeded" in msg.lower():
         clean_detail = re.sub(r"quota exceeded:?\s*", "", msg, flags=re.IGNORECASE).strip()
-        return ErrorCategory.QUOTA_EXCEEDED, f"Workspace quota exceeded: {clean_detail or 'limit reached'}"
+        return (
+            ErrorCategory.QUOTA_EXCEEDED,
+            f"Workspace quota exceeded: {clean_detail or 'limit reached'}",
+        )
 
     # 3. Auth / BYOK missing
-    if isinstance(err, LLMAuthenticationError) or "byok" in msg.lower() or "not configured with an active byok" in msg.lower():
-        return ErrorCategory.AUTH_ERROR, "Provider credential is not configured or active for this workspace."
+    if (
+        isinstance(err, LLMAuthenticationError)
+        or "byok" in msg.lower()
+        or "not configured with an active byok" in msg.lower()
+    ):
+        return (
+            ErrorCategory.AUTH_ERROR,
+            "Provider credential is not configured or active for this workspace.",
+        )
     if "401" in msg or "unauthorized" in msg.lower() or "invalid api key" in msg.lower():
         return ErrorCategory.AUTH_ERROR, "Authentication failed with upstream provider."
 
     # 4. Rate limited
-    if isinstance(err, LLMRateLimitError) or "429" in msg or "rate limit" in msg.lower() or "too many requests" in msg.lower():
-        return ErrorCategory.RATE_LIMITED, "Provider rate limit reached. Please retry after a brief delay."
+    if (
+        isinstance(err, LLMRateLimitError)
+        or "429" in msg
+        or "rate limit" in msg.lower()
+        or "too many requests" in msg.lower()
+    ):
+        return (
+            ErrorCategory.RATE_LIMITED,
+            "Provider rate limit reached. Please retry after a brief delay.",
+        )
 
     # 5. Tool execution or tool choice conflict
-    if isinstance(err, LLMToolCallUnsupportedError) or "tool choice" in msg.lower() or "tool_use_failed" in msg.lower() or "tool action" in msg.lower() or "tool error" in msg.lower() or "unsupported function" in msg.lower() or "unregistered tool" in msg.lower():
+    if (
+        isinstance(err, LLMToolCallUnsupportedError)
+        or "tool choice" in msg.lower()
+        or "tool_use_failed" in msg.lower()
+        or "tool action" in msg.lower()
+        or "tool error" in msg.lower()
+        or "unsupported function" in msg.lower()
+        or "unregistered tool" in msg.lower()
+    ):
         return ErrorCategory.TOOL_ERROR, "AI provider tool choice conflict or tool action failed."
 
     # 6. Model unavailable / 404
-    if isinstance(err, LLMModelUnavailableError) or "404" in msg or "model_unavailable" in msg.lower() or "not found" in msg.lower() or ("model" in msg.lower() and ("unavailable" in msg.lower() or "not supported" in msg.lower())):
-        return ErrorCategory.MODEL_UNAVAILABLE, "The requested AI model is unavailable or no longer supported by the provider."
+    if (
+        isinstance(err, LLMModelUnavailableError)
+        or "404" in msg
+        or "model_unavailable" in msg.lower()
+        or "not found" in msg.lower()
+        or (
+            "model" in msg.lower()
+            and ("unavailable" in msg.lower() or "not supported" in msg.lower())
+        )
+    ):
+        return (
+            ErrorCategory.MODEL_UNAVAILABLE,
+            "The requested AI model is unavailable or no longer supported by the provider.",
+        )
 
     # 5. Empty response
     if "empty response stream" in msg.lower():
         return ErrorCategory.EMPTY_RESPONSE, "LLM provider returned an empty response stream."
 
     # 6. Context overflow
-    if "context length" in msg.lower() or "maximum context" in msg.lower() or "token limit" in msg.lower():
+    if (
+        "context length" in msg.lower()
+        or "maximum context" in msg.lower()
+        or "token limit" in msg.lower()
+    ):
         return ErrorCategory.CONTEXT_OVERFLOW, "Request exceeded model context window limit."
 
     # 7. Provider unavailable or timeout
     if "timeout" in msg.lower() or "timed out" in msg.lower() or "deadline exceeded" in msg.lower():
         return ErrorCategory.PROVIDER_TIMEOUT, "Provider stream timed out."
-    if "500" in msg or "502" in msg or "503" in msg or "unavailable" in msg.lower() or "connection error" in msg.lower():
-        return ErrorCategory.PROVIDER_UNAVAILABLE, "Upstream AI provider is temporarily unavailable."
+    if (
+        "500" in msg
+        or "502" in msg
+        or "503" in msg
+        or "unavailable" in msg.lower()
+        or "connection error" in msg.lower()
+    ):
+        return (
+            ErrorCategory.PROVIDER_UNAVAILABLE,
+            "Upstream AI provider is temporarily unavailable.",
+        )
 
     # 8. Retrieval error
     if "retrieval" in msg.lower() or "vector store" in msg.lower() or "embedding" in msg.lower():
         return ErrorCategory.RETRIEVAL_ERROR, "Knowledge retrieval failed during request execution."
 
     # 9. Tool execution or tool choice conflict
-    if "tool choice" in msg.lower() or "tool_use_failed" in msg.lower() or "tool action" in msg.lower() or "tool error" in msg.lower() or "unsupported function" in msg.lower() or "unregistered tool" in msg.lower():
+    if (
+        "tool choice" in msg.lower()
+        or "tool_use_failed" in msg.lower()
+        or "tool action" in msg.lower()
+        or "tool error" in msg.lower()
+        or "unsupported function" in msg.lower()
+        or "unregistered tool" in msg.lower()
+    ):
         return ErrorCategory.TOOL_ERROR, "AI provider tool choice conflict or tool action failed."
 
     # 10. Explicit generation failed
@@ -136,8 +196,15 @@ def sanitize_value(val: Any) -> Any:
         val = re.sub(r"\b(K00[a-zA-Z0-9]{20,})\b", "[REDACTED_B2_KEY]", val)
         val = re.sub(r"\b(mmaip_(live|test)_[a-zA-Z0-9_\-]{8,})\b", "[REDACTED_API_KEY]", val)
         # 5. Bearer & Authorization headers
-        val = re.sub(r"(Bearer\s+)[a-zA-Z0-9_\-\.]{12,}", r"\1[REDACTED_TOKEN]", val, flags=re.IGNORECASE)
-        val = re.sub(r"(Authorization\s*:\s*)(Basic|Bearer)\s+[^\s]+", r"\1\2 [REDACTED_AUTH]", val, flags=re.IGNORECASE)
+        val = re.sub(
+            r"(Bearer\s+)[a-zA-Z0-9_\-\.]{12,}", r"\1[REDACTED_TOKEN]", val, flags=re.IGNORECASE
+        )
+        val = re.sub(
+            r"(Authorization\s*:\s*)(Basic|Bearer)\s+[^\s]+",
+            r"\1\2 [REDACTED_AUTH]",
+            val,
+            flags=re.IGNORECASE,
+        )
         # 6. JSON, YAML, Env key-value password/secret assignments
         val = re.sub(
             r"([\"']?(?:password|pwd|secret|api_key|token|auth_token|access_key|app_key)[\"']?\s*[:=]\s*)[\"']?[^'\"\s\n,}]+[\"']?",
@@ -150,7 +217,18 @@ def sanitize_value(val: Any) -> Any:
         return {
             k: sanitize_value(v)
             for k, v in val.items()
-            if not any(s in k.lower() for s in ["password", "secret", "token", "auth_header", "private_key", "api_key", "access_key"])
+            if not any(
+                s in k.lower()
+                for s in [
+                    "password",
+                    "secret",
+                    "token",
+                    "auth_header",
+                    "private_key",
+                    "api_key",
+                    "access_key",
+                ]
+            )
         }
     elif isinstance(val, list):
         return [sanitize_value(item) for item in val]
@@ -166,7 +244,12 @@ def sanitize_preview(text: Optional[str], max_length: int = 250) -> Optional[str
     cleaned = sanitize_value(text)
 
     # Scrub script and HTML tags to prevent XSS in dashboards
-    cleaned = re.sub(r"<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>", "[SCRUBBED_SCRIPT]", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(
+        r"<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>",
+        "[SCRUBBED_SCRIPT]",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
     cleaned = html.escape(cleaned)
 
     # Truncate

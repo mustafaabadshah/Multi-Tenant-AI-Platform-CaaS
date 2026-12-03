@@ -1,8 +1,9 @@
 """M28.18 Real Workflow Verification: End-to-End URL Reading, Retrieval Truth, General Knowledge, and Token Budgeting."""
 
 import uuid
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.assistant_runtime.context import build_rag_context, estimate_tokens
 from app.assistant_runtime.intent import SourceIntent, classify_user_intent
@@ -10,9 +11,8 @@ from app.assistant_runtime.runtime import filter_substantive_relevance
 from app.llm.base import LLMConfig
 from app.llm.providers.openai_provider import OpenAICompatibleLLMProvider as OpenAIProvider
 from app.services.web.reader import WebFetchService
-from app.services.web.ssrf import validate_web_url, SSRFSecurityError
+from app.services.web.ssrf import SSRFSecurityError, validate_web_url
 from app.vectorstores.base import VectorSearchResult
-
 
 # ---------------------------------------------------------------------------
 # SECTION 3: 10-STEP URL READING WORKFLOW PROOF
@@ -134,12 +134,14 @@ async def test_section_3_10_step_url_reading_workflow_complete():
     mock_llm_resp = MagicMock()
     mock_llm_resp.status_code = 200
     mock_llm_resp.json.return_value = {
-        "choices": [{
-            "message": {
-                "role": "assistant",
-                "content": "Based on [1], the C++ for loop has three parts: Statement 1 initializes the loop counter, Statement 2 evaluates the condition, and Statement 3 increments or decrements the counter."
+        "choices": [
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "Based on [1], the C++ for loop has three parts: Statement 1 initializes the loop counter, Statement 2 evaluates the condition, and Statement 3 increments or decrements the counter.",
+                }
             }
-        }]
+        ]
     }
 
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
@@ -189,6 +191,7 @@ async def test_section_3_http_404_url_returns_graceful_notice():
 # SECTION 4: PROVE RETRIEVAL TRUTH & GENERAL KNOWLEDGE
 # ---------------------------------------------------------------------------
 
+
 def test_section_4_general_cpp_question_with_no_documents():
     """General C++ question with no documents must NOT cite phantom badges and must enable general knowledge."""
     messages, citations = build_rag_context(
@@ -205,7 +208,10 @@ def test_section_4_general_cpp_question_with_no_documents():
     assert "<KNOWLEDGE_BASE_CONTEXT>" not in sys_content
     assert "NEVER generate bracket citation badges like [1], [2], or [3]" in sys_content
     assert "KNOWLEDGE SCOPE & GENERAL INTELLIGENCE:" in sys_content
-    assert "DO NOT refuse general knowledge questions by claiming information is 'not covered" in sys_content
+    assert (
+        "DO NOT refuse general knowledge questions by claiming information is 'not covered"
+        in sys_content
+    )
 
 
 def test_section_4_general_cpp_question_with_unrelated_solar_paper():
@@ -220,7 +226,9 @@ def test_section_4_general_cpp_question_with_unrelated_solar_paper():
         metadata={"semantic_score": 0.45, "lexical_score": 0.0},
     )
 
-    filtered = filter_substantive_relevance("Explain how std::vector works in modern C++.", [solar_chunk])
+    filtered = filter_substantive_relevance(
+        "Explain how std::vector works in modern C++.", [solar_chunk]
+    )
     assert len(filtered) == 0
 
     messages, citations = build_rag_context(
@@ -247,7 +255,9 @@ def test_section_4_document_specific_question_with_relevant_evidence():
         metadata={"semantic_score": 0.91, "lexical_score": 0.85},
     )
 
-    filtered = filter_substantive_relevance("What RMSE did Bi-LSTM achieve for the 1-hour horizon in the solar paper?", [solar_chunk])
+    filtered = filter_substantive_relevance(
+        "What RMSE did Bi-LSTM achieve for the 1-hour horizon in the solar paper?", [solar_chunk]
+    )
     assert len(filtered) == 1
 
     messages, citations = build_rag_context(
@@ -277,7 +287,10 @@ def test_section_4_strict_document_only_mode():
 
     sys_content = messages[0].content
     assert "STRICT DOCUMENT-ONLY MODE" in sys_content
-    assert "clearly state that this information is not covered in the uploaded study materials" in sys_content
+    assert (
+        "clearly state that this information is not covered in the uploaded study materials"
+        in sys_content
+    )
 
 
 def test_section_4_token_budget_preserves_crucial_comparison_tables():
@@ -344,7 +357,9 @@ def test_section_4_educational_quiz_formatting_guidelines():
 
     sys_content = messages[0].content
     assert "Educational Assessment & Quiz Formatting:" in sys_content
-    assert "DO NOT cram multiple-choice options horizontally into markdown table cells." in sys_content
+    assert (
+        "DO NOT cram multiple-choice options horizontally into markdown table cells." in sys_content
+    )
     assert "Present each question as a clean numbered markdown block" in sys_content
     assert "options A, B, C, D on separate indented lines" in sys_content
     assert "dedicated 'Answer Key & Explanations' section at the end" in sys_content
@@ -381,7 +396,10 @@ def test_strict_document_only_mode_permits_authorized_web_reading():
     sys_content = messages[0].content
     assert "<KNOWLEDGE_BASE_CONTEXT>" in sys_content
     assert "Web Source (https://en.wikipedia.org/wiki/Photovoltaics)" in sys_content
-    assert "When web sources are provided, read and synthesize answers directly from them" in sys_content
+    assert (
+        "When web sources are provided, read and synthesize answers directly from them"
+        in sys_content
+    )
     assert "STRICT DOCUMENT-ONLY MODE" in sys_content
 
 
@@ -404,4 +422,3 @@ def test_general_knowledge_mode_does_not_bypass_tool_or_source_permissions():
     assert "You have access to real-time web reading tools" not in sys_content
     # No citations instructions
     assert "NEVER generate bracket citation badges like [1], [2], or [3]" in sys_content
-

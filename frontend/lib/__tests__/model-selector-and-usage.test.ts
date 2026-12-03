@@ -188,7 +188,7 @@ describe("M28.16.2 Truthful Token Accounting Display", () => {
 describe("M28.16.2 Streaming Lifecycle, Cancellation & Error States", () => {
   it("should reset streaming state and retain last partial token count on abort", () => {
     let isStreaming = true;
-    let accumulatedContent = "Partial answer before user clicked Stop...";
+    const accumulatedContent = "Partial answer before user clicked Stop...";
     const abortController = new AbortController();
 
     // User triggers cancellation

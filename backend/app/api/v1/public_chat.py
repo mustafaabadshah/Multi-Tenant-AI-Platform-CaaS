@@ -135,7 +135,8 @@ async def get_public_assistant_metadata(
         public_id=pub.public_id,
         name=asst.name,
         description=asst.description,
-        custom_greeting=pub.custom_greeting or f"Hello! I am {asst.name}. How can I help you today?",
+        custom_greeting=pub.custom_greeting
+        or f"Hello! I am {asst.name}. How can I help you today?",
         brand_color=pub.brand_color or "#0284c7",
         visibility=pub.visibility,
         citation_style=getattr(asst, "citation_style", "strict"),
@@ -182,7 +183,9 @@ async def public_chat_stream(
     # 1. Domain whitelist validation for embed contexts
     req_domain = origin or referer
     if not is_origin_allowed(req_domain, pub.allowed_domains):
-        logger.warning(f"Public chat rejected: origin '{req_domain}' not permitted for pub_id={public_id}")
+        logger.warning(
+            f"Public chat rejected: origin '{req_domain}' not permitted for pub_id={public_id}"
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Requests from origin '{req_domain}' are not permitted for this embed widget",

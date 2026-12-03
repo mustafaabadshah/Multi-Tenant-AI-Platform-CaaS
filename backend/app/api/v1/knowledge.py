@@ -401,13 +401,24 @@ async def update_ingestion_config(
 
     updated = await doc_repo.upsert_ingestion_config(
         knowledge_base_id=kb_id,
-        chunking_strategy=payload.chunking_strategy or (existing.chunking_strategy if existing else "recursive"),
-        chunk_size=payload.chunk_size if payload.chunk_size is not None else (existing.chunk_size if existing else 1000),
-        chunk_overlap=payload.chunk_overlap if payload.chunk_overlap is not None else (existing.chunk_overlap if existing else 200),
-        ocr_enabled=payload.ocr_enabled if payload.ocr_enabled is not None else (existing.ocr_enabled if existing else settings.OCR_ENABLED_DEFAULT),
-        ocr_provider=payload.ocr_provider or (existing.ocr_provider if existing else settings.OCR_DEFAULT_PROVIDER),
-        ocr_language=payload.ocr_language or (existing.ocr_language if existing else settings.OCR_DEFAULT_LANGUAGE),
-        max_file_size_mb=payload.max_file_size_mb if payload.max_file_size_mb is not None else (existing.max_file_size_mb if existing else 50),
+        chunking_strategy=payload.chunking_strategy
+        or (existing.chunking_strategy if existing else "recursive"),
+        chunk_size=payload.chunk_size
+        if payload.chunk_size is not None
+        else (existing.chunk_size if existing else 1000),
+        chunk_overlap=payload.chunk_overlap
+        if payload.chunk_overlap is not None
+        else (existing.chunk_overlap if existing else 200),
+        ocr_enabled=payload.ocr_enabled
+        if payload.ocr_enabled is not None
+        else (existing.ocr_enabled if existing else settings.OCR_ENABLED_DEFAULT),
+        ocr_provider=payload.ocr_provider
+        or (existing.ocr_provider if existing else settings.OCR_DEFAULT_PROVIDER),
+        ocr_language=payload.ocr_language
+        or (existing.ocr_language if existing else settings.OCR_DEFAULT_LANGUAGE),
+        max_file_size_mb=payload.max_file_size_mb
+        if payload.max_file_size_mb is not None
+        else (existing.max_file_size_mb if existing else 50),
     )
     await db.commit()
 
@@ -433,7 +444,9 @@ async def get_retrieval_config(
     kb_repo = KnowledgeRepository(db, ctx.tenant.id)
     kb = await kb_repo.get_by_id(kb_id)
     if not kb:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
+        )
 
     from app.core.crypto import decrypt_secret, mask_secret
     from app.repositories.retrieval_repository import RetrievalRepository
@@ -475,7 +488,9 @@ async def update_retrieval_config(
     kb_repo = KnowledgeRepository(db, ctx.tenant.id)
     kb = await kb_repo.get_by_id(kb_id)
     if not kb:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
+        )
 
     from app.core.crypto import decrypt_secret, mask_secret
     from app.repositories.retrieval_repository import RetrievalRepository
@@ -526,7 +541,9 @@ async def get_kb_index_status(
     kb_repo = KnowledgeRepository(db, ctx.tenant.id)
     kb = await kb_repo.get_by_id(kb_id)
     if not kb:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
+        )
 
     from app.repositories.retrieval_repository import RetrievalRepository
 
@@ -546,7 +563,9 @@ async def trigger_kb_reindex(
     kb_repo = KnowledgeRepository(db, ctx.tenant.id)
     kb = await kb_repo.get_by_id(kb_id)
     if not kb:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
+        )
 
     service = IngestionService(db, ctx.tenant.id)
     job = await service.reindex_knowledge_base(kb_id)
@@ -597,5 +616,3 @@ async def list_kb_embedding_jobs(
         )
         for j in jobs
     ]
-
-

@@ -70,9 +70,7 @@ def test_explicit_enable_docs_overrides_production_default():
 
 
 def test_explicit_disable_docs_overrides_development_default():
-    client = _docs_client(
-        _settings(ENVIRONMENT="development", ENABLE_API_DOCS=False)
-    )
+    client = _docs_client(_settings(ENVIRONMENT="development", ENABLE_API_DOCS=False))
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert client.get(path).status_code == 404, path
 

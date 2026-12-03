@@ -42,7 +42,9 @@ async def list_credentials(
     return [ProviderCredentialResponse.model_validate(c) for c in creds]
 
 
-@router.post("/credentials", response_model=ProviderCredentialResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/credentials", response_model=ProviderCredentialResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_credential(
     payload: ProviderCredentialCreate,
     ctx: TenantContext = Depends(require_permission(PermissionName.TENANT_UPDATE.value)),

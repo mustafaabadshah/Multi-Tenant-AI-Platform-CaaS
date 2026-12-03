@@ -44,7 +44,6 @@ def get_previous_fernet_keys() -> list[bytes]:
 _get_fernet_key = get_active_fernet_key
 
 
-
 def get_multi_fernet(
     primary_key: Optional[bytes] = None,
     fallback_keys: Optional[list[bytes]] = None,
@@ -88,11 +87,9 @@ def decrypt_secret(
         return None
 
 
-
 # Canonical API aliases
 decrypt_credential = decrypt_secret
 encrypt_credential = encrypt_secret
-
 
 
 def rotate_secret(

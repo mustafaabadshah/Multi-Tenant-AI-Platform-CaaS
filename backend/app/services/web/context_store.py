@@ -1,6 +1,5 @@
 """Conversation-Scoped Web Context Store for Follow-up Questions and Citation Tracking (M27)."""
 
-import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -10,6 +9,7 @@ from typing import Any, Optional
 @dataclass
 class WebPageContext:
     """Structured in-memory representation of an extracted web page within a conversation."""
+
     canonical_url: str
     original_url: str
     title: str
@@ -40,7 +40,11 @@ _DEFAULT_TTL_SECONDS = 3600  # 1 hour
 class ConversationWebContextStore:
     """Manages temporary web context associated with an active conversation."""
 
-    def __init__(self, ttl_seconds: int = _DEFAULT_TTL_SECONDS, max_pages_per_conversation: int = _MAX_SOURCES_PER_CONVERSATION):
+    def __init__(
+        self,
+        ttl_seconds: int = _DEFAULT_TTL_SECONDS,
+        max_pages_per_conversation: int = _MAX_SOURCES_PER_CONVERSATION,
+    ):
         self.ttl_seconds = ttl_seconds
         self.max_pages = max_pages_per_conversation
 
@@ -51,10 +55,7 @@ class ConversationWebContextStore:
 
         now = datetime.now(timezone.utc)
         # Clean expired
-        pages[:] = [
-            p for p in pages
-            if (now - p.retrieved_at).total_seconds() < self.ttl_seconds
-        ]
+        pages[:] = [p for p in pages if (now - p.retrieved_at).total_seconds() < self.ttl_seconds]
 
         # Deduplicate on canonical URL
         pages[:] = [p for p in pages if p.canonical_url != page.canonical_url]
@@ -69,13 +70,14 @@ class ConversationWebContextStore:
         now = datetime.now(timezone.utc)
         pages = _CONVERSATION_WEB_STORE.get(key, [])
         valid_pages = [
-            p for p in pages
-            if (now - p.retrieved_at).total_seconds() < self.ttl_seconds
+            p for p in pages if (now - p.retrieved_at).total_seconds() < self.ttl_seconds
         ]
         _CONVERSATION_WEB_STORE[key] = valid_pages
         return list(valid_pages)
 
-    def get_page_by_url(self, conversation_id: uuid.UUID | str, url: str) -> Optional[WebPageContext]:
+    def get_page_by_url(
+        self, conversation_id: uuid.UUID | str, url: str
+    ) -> Optional[WebPageContext]:
         """Retrieve a specific cached page by canonical or original URL."""
         pages = self.get_pages(conversation_id)
         for p in pages:
@@ -89,7 +91,9 @@ class ConversationWebContextStore:
 
     # Backwards-compatible classmethods
     @classmethod
-    def add_source(cls, tenant_id: uuid.UUID, conversation_id: uuid.UUID, web_source: dict[str, Any]):
+    def add_source(
+        cls, tenant_id: uuid.UUID, conversation_id: uuid.UUID, web_source: dict[str, Any]
+    ):
         store = get_web_context_store()
         page = WebPageContext(
             canonical_url=web_source.get("canonical_url", ""),

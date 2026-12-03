@@ -9,7 +9,6 @@ from app.database.base import Base, TenantScopedMixin, TimestampMixin, UUIDPrima
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
     from app.models.tenant import Tenant
-    from app.models.user import User
 
 
 class Assistant(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
@@ -54,7 +53,6 @@ class Assistant(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     connected_kbs: Mapped[list["AssistantKnowledgeBase"]] = relationship(
         "AssistantKnowledgeBase", back_populates="assistant", cascade="all, delete-orphan"
     )
-
 
 
 class AssistantVersion(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
@@ -133,4 +131,3 @@ class AssistantKnowledgeBase(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, Times
     )
 
     assistant: Mapped["Assistant"] = relationship("Assistant", back_populates="connected_kbs")
-

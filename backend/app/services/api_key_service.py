@@ -99,7 +99,9 @@ class APIKeyService:
         await self.session.commit()
         await self.session.refresh(key_record)
 
-        logger.info(f"Generated API key '{key_record.name}' ({key_record.id}) for tenant {self.tenant_id}")
+        logger.info(
+            f"Generated API key '{key_record.name}' ({key_record.id}) for tenant {self.tenant_id}"
+        )
         return key_record, raw_key
 
     async def verify_api_key(
@@ -144,7 +146,11 @@ class APIKeyService:
         api_key, tenant = res[0], res[1]
 
         if api_key.expires_at:
-            exp = api_key.expires_at if api_key.expires_at.tzinfo else api_key.expires_at.replace(tzinfo=timezone.utc)
+            exp = (
+                api_key.expires_at
+                if api_key.expires_at.tzinfo
+                else api_key.expires_at.replace(tzinfo=timezone.utc)
+            )
             if exp < now:
                 logger.warning(f"API key {api_key.id} expired at {api_key.expires_at}")
                 raise HTTPException(
@@ -154,7 +160,9 @@ class APIKeyService:
                 )
 
         try:
-            scopes = json.loads(api_key.scopes) if isinstance(api_key.scopes, str) else api_key.scopes
+            scopes = (
+                json.loads(api_key.scopes) if isinstance(api_key.scopes, str) else api_key.scopes
+            )
         except Exception:
             scopes = DEFAULT_SCOPES
 
@@ -166,8 +174,14 @@ class APIKeyService:
             )
 
         # Enforce assistant-level restriction if configured
-        if api_key.assistant_id and target_assistant_id and api_key.assistant_id != target_assistant_id:
-            logger.warning(f"API key {api_key.id} restricted to assistant {api_key.assistant_id}, cannot access {target_assistant_id}")
+        if (
+            api_key.assistant_id
+            and target_assistant_id
+            and api_key.assistant_id != target_assistant_id
+        ):
+            logger.warning(
+                f"API key {api_key.id} restricted to assistant {api_key.assistant_id}, cannot access {target_assistant_id}"
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"API key is restricted to assistant '{api_key.assistant_id}'.",
@@ -192,12 +206,9 @@ class APIKeyService:
 
     async def revoke_key(self, key_id: uuid.UUID) -> bool:
         """Immediately revoke an API key."""
-        stmt = (
-            select(APIKey)
-            .where(
-                APIKey.id == key_id,
-                APIKey.tenant_id == self.tenant_id,
-            )
+        stmt = select(APIKey).where(
+            APIKey.id == key_id,
+            APIKey.tenant_id == self.tenant_id,
         )
         key = (await self.session.execute(stmt)).scalar_one_or_none()
         if not key:

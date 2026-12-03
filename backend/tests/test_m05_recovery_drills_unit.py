@@ -50,6 +50,7 @@ from app.vectorstores.base import VectorPoint, VectorStoreFilter
 # PART 1: PostgreSQL BYOK Recovery Drill Logic Tests
 # =============================================================================
 
+
 def test_postgres_drill_crypto_roundtrip():
     """Verify encrypt_credential and decrypt_credential perform an exact in-memory roundtrip."""
     disposable_token = "sk-m05-disposable-unit-test-token-abcdef123456"
@@ -149,6 +150,7 @@ def test_postgres_drill_restore_target_is_separate_from_source():
 # PART 2: Qdrant Application-Driven Rebuild Drill Logic Tests
 # =============================================================================
 
+
 @pytest_asyncio.fixture
 async def mock_sqlite_session():
     """In-memory SQLite session with full schema for testing application reindex logic."""
@@ -164,13 +166,21 @@ async def mock_sqlite_session():
 
 
 @pytest.mark.asyncio
-async def test_qdrant_drill_invokes_application_reindex_entrypoint(mock_sqlite_session: AsyncSession):
+async def test_qdrant_drill_invokes_application_reindex_entrypoint(
+    mock_sqlite_session: AsyncSession,
+):
     """Verify that IngestionService.reindex_knowledge_base is genuinely called with correct parameters."""
     tenant_id = uuid.uuid4()
     kb_id = uuid.uuid4()
 
     # Seed tenant & KB
-    tenant = Tenant(id=tenant_id, name="Test Tenant", slug=f"test-{tenant_id.hex[:6]}", type="INDIVIDUAL", settings={})
+    tenant = Tenant(
+        id=tenant_id,
+        name="Test Tenant",
+        slug=f"test-{tenant_id.hex[:6]}",
+        type="INDIVIDUAL",
+        settings={},
+    )
     kb = KnowledgeBase(id=kb_id, tenant_id=tenant_id, name="Test KB", status="ACTIVE")
     ret_cfg = RetrievalConfig(
         id=uuid.uuid4(),
@@ -200,7 +210,13 @@ async def test_qdrant_drill_reads_postgresql_persisted_chunks(mock_sqlite_sessio
     kb_id = uuid.uuid4()
     doc_id = uuid.uuid4()
 
-    tenant = Tenant(id=tenant_id, name="Test Tenant", slug=f"t-{tenant_id.hex[:6]}", type="ORGANIZATION", settings={})
+    tenant = Tenant(
+        id=tenant_id,
+        name="Test Tenant",
+        slug=f"t-{tenant_id.hex[:6]}",
+        type="ORGANIZATION",
+        settings={},
+    )
     kb = KnowledgeBase(id=kb_id, tenant_id=tenant_id, name="KB", status="ACTIVE")
     doc = Document(
         id=doc_id,
@@ -269,8 +285,12 @@ async def test_qdrant_drill_tenant_filter_enforced_in_vector_search():
 async def test_qdrant_drill_idempotent_reindex_does_not_duplicate_points():
     """Repeated reindex operations preserve point IDs deterministically."""
     chunk_id = uuid.uuid4()
-    pt1 = VectorPoint(id=str(chunk_id), vector=[0.1] * 384, dimensions=384, payload={"chunk_id": str(chunk_id)})
-    pt2 = VectorPoint(id=str(chunk_id), vector=[0.1] * 384, dimensions=384, payload={"chunk_id": str(chunk_id)})
+    pt1 = VectorPoint(
+        id=str(chunk_id), vector=[0.1] * 384, dimensions=384, payload={"chunk_id": str(chunk_id)}
+    )
+    pt2 = VectorPoint(
+        id=str(chunk_id), vector=[0.1] * 384, dimensions=384, payload={"chunk_id": str(chunk_id)}
+    )
 
     # Point IDs must be identical for upsert idempotency
     assert pt1.id == pt2.id
@@ -288,6 +308,7 @@ def test_qdrant_drill_fixture_only_path_cannot_report_rebuild_success():
 # =============================================================================
 # PART 3: Qdrant Disposable Collection Isolation & Deletion Safety Failure Tests
 # =============================================================================
+
 
 def test_qdrant_drill_rejects_application_wide_collection_name():
     """Safety guard strictly rejects shared or application-wide collection names."""
@@ -355,4 +376,3 @@ async def test_qdrant_drill_safe_delete_allows_verified_disposable_collection():
     await safe_delete_drill_collection(mock_client, target_name)
 
     mock_client.delete_collection.assert_called_once_with(target_name)
-

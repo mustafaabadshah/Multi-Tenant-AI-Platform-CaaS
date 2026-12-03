@@ -62,7 +62,9 @@ def test_alembic_migration_graph_continuity():
     assert versions_dir.exists(), f"Alembic versions dir missing: {versions_dir}"
 
     migration_files = sorted(versions_dir.glob("*.py"))
-    assert len(migration_files) >= 4, f"Expected at least 4 migrations, found {len(migration_files)}"
+    assert len(migration_files) >= 4, (
+        f"Expected at least 4 migrations, found {len(migration_files)}"
+    )
 
     revisions: dict[str, dict] = {}
     for mf in migration_files:
@@ -105,7 +107,6 @@ def test_alembic_migration_graph_continuity():
     assert chain == expected_chain, f"Migration chain broken! Found {chain} vs {expected_chain}"
 
 
-
 def test_alembic_reversibility_declarations():
     """Verify that every migration provides drop or reversal statements in downgrade()."""
     versions_dir = Path(__file__).resolve().parent.parent / "alembic" / "versions"
@@ -130,7 +131,9 @@ async def test_seed_system_roles_initial_execution(recovery_db_session: AsyncSes
     roles = await repo.list_roles()
     perms = await repo.list_permissions()
 
-    assert len(roles) == len(SystemRole), f"Expected {len(SystemRole)} system roles, got {len(roles)}"
+    assert len(roles) == len(SystemRole), (
+        f"Expected {len(SystemRole)} system roles, got {len(roles)}"
+    )
     assert len(perms) > 0, "Permissions were not seeded"
 
     # Verify every role has is_system=True
@@ -140,7 +143,9 @@ async def test_seed_system_roles_initial_execution(recovery_db_session: AsyncSes
 
 
 @pytest.mark.asyncio
-async def test_seed_system_roles_repeated_execution_is_idempotent(recovery_db_session: AsyncSession):
+async def test_seed_system_roles_repeated_execution_is_idempotent(
+    recovery_db_session: AsyncSession,
+):
     """Running seed multiple times does not duplicate roles or raise unique constraint errors."""
     repo = RoleRepository(recovery_db_session)
 
@@ -396,6 +401,7 @@ def test_live_postgres_container_safety_check():
     """Ensures test suite explicitly records why live PostgreSQL integration is skipped on low RAM."""
     # Under Phase 7 safety rule, if free memory < 2048 MB, live Docker containers are not started.
     import platform
+
     if platform.system() == "Windows":
         # Check free RAM via PowerShell or skip safely
         pytest.skip(

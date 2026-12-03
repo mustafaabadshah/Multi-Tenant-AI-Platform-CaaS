@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.mcp import ToolApproval
@@ -70,7 +70,9 @@ class ToolApprovalService:
 
         # Check tenant and user boundary
         if approval.user_id != user_id:
-            raise PermissionError("Only the requesting user or tenant administrator can approve this tool execution.")
+            raise PermissionError(
+                "Only the requesting user or tenant administrator can approve this tool execution."
+            )
 
         # Check token if provided
         if token and approval.approval_token != token:
@@ -78,7 +80,9 @@ class ToolApprovalService:
 
         # Check status
         if approval.status == "APPROVED" or approval.status == "CONSUMED":
-            raise ValueError("This tool action has already been approved and executed (replay prevented).")
+            raise ValueError(
+                "This tool action has already been approved and executed (replay prevented)."
+            )
         if approval.status == "DENIED":
             raise ValueError("This tool action was previously denied.")
 
@@ -91,7 +95,6 @@ class ToolApprovalService:
             approval.status = "EXPIRED"
             await self.session.commit()
             raise ValueError("Approval request has expired.")
-
 
         # Atomically transition to APPROVED
         approval.status = "APPROVED"
@@ -106,7 +109,6 @@ class ToolApprovalService:
             approval.status = "CONSUMED"
             await self.session.commit()
             await self.session.refresh(approval)
-
 
     async def deny(self, approval_id: uuid.UUID, user_id: uuid.UUID) -> ToolApproval:
         """Explicitly deny a pending tool action."""

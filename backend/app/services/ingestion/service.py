@@ -96,7 +96,11 @@ class IngestionService:
 
         Returns (Document, IngestionJob, is_duplicate).
         """
-        kb_id = uuid.UUID(str(knowledge_base_id)) if isinstance(knowledge_base_id, str) else knowledge_base_id
+        kb_id = (
+            uuid.UUID(str(knowledge_base_id))
+            if isinstance(knowledge_base_id, str)
+            else knowledge_base_id
+        )
         # 1. Enforce file size limit
         file_size = len(content)
         if file_size > settings.MAX_FILE_SIZE_BYTES:
@@ -293,7 +297,14 @@ class IngestionService:
                 isinstance(exc, ValueError)
                 and any(
                     term in str(exc).lower()
-                    for term in ("unsupported", "format", "extractable", "unparseable", "no readable", "too large")
+                    for term in (
+                        "unsupported",
+                        "format",
+                        "extractable",
+                        "unparseable",
+                        "no readable",
+                        "too large",
+                    )
                 )
             )
         )
@@ -337,8 +348,7 @@ class IngestionService:
                 stage="FAILURE",
                 status="RETRY_SCHEDULED",
                 message=(
-                    f"Job failed (attempt {job.retry_count}/{job.max_retries}). "
-                    "Requeued for retry."
+                    f"Job failed (attempt {job.retry_count}/{job.max_retries}). Requeued for retry."
                 ),
                 details={"error_category": type(exc).__name__},
             )
@@ -381,9 +391,7 @@ class IngestionService:
         await self.session.commit()
         return job
 
-    async def execute_job(
-        self, job_id: uuid.UUID | str, *, claimed: bool = False
-    ) -> IngestionJob:
+    async def execute_job(self, job_id: uuid.UUID | str, *, claimed: bool = False) -> IngestionJob:
         """Run the ingestion pipeline only for a job this caller owns.
 
         Direct callers (upload/retry/reprocess task) leave ``claimed=False``;
@@ -478,9 +486,7 @@ class IngestionService:
             ocr_provider_name = (
                 kb_config.ocr_provider if kb_config else settings.OCR_DEFAULT_PROVIDER
             )
-            ocr_language = (
-                kb_config.ocr_language if kb_config else settings.OCR_DEFAULT_LANGUAGE
-            )
+            ocr_language = kb_config.ocr_language if kb_config else settings.OCR_DEFAULT_LANGUAGE
 
             if await self._current_job_status(job_uuid) == "CANCELLED":
                 await self._finalize_cancelled_job(job_uuid, document_uuid)
@@ -737,14 +743,21 @@ class IngestionService:
                                 dimensions=emb.dimensions,
                                 payload={
                                     "document_id": str(doc.id),
-                                    "document_version_id": str(job.document_version_id) if job.document_version_id else None,
+                                    "document_version_id": str(job.document_version_id)
+                                    if job.document_version_id
+                                    else None,
                                     "chunk_id": str(emb.chunk_id),
                                     "embedding_version": ret_cfg.embedding_version,
                                     "provider": emb.provider,
                                     "model": emb.model,
-                                    "content": next((c.content for c in saved_chunks if c.id == emb.chunk_id), ""),
+                                    "content": next(
+                                        (c.content for c in saved_chunks if c.id == emb.chunk_id),
+                                        "",
+                                    ),
                                     "document_title": doc.filename,
-                                    "department_id": str(doc.department_id) if doc.department_id else None,
+                                    "department_id": str(doc.department_id)
+                                    if doc.department_id
+                                    else None,
                                     "access_level": doc.access_level,
                                 },
                             )
@@ -758,7 +771,10 @@ class IngestionService:
                         stage="INDEXING",
                         status="COMPLETED",
                         message=f"Indexed {len(generated_embeddings)} vectors into {ret_cfg.vector_store}.",
-                        details={"vector_store": ret_cfg.vector_store, "vectors_count": len(generated_embeddings)},
+                        details={
+                            "vector_store": ret_cfg.vector_store,
+                            "vectors_count": len(generated_embeddings),
+                        },
                     )
                 except (TimeoutError, ConnectionError, PermissionError) as emb_err:
                     logger.warning(f"Embedding generation warning for job {job.id}: {emb_err}")
@@ -810,14 +826,18 @@ class IngestionService:
             doc.status = "COMPLETED"
             doc.total_pages = len(extracted_doc.pages)
             doc.total_chunks = len(saved_chunks)
-            detected_fmt = "HTML" if parser.parser_name == "deterministic_html_parser" else parser.parser_name
+            detected_fmt = (
+                "HTML" if parser.parser_name == "deterministic_html_parser" else parser.parser_name
+            )
             curr_meta = dict(doc.metadata_json) if doc.metadata_json else {}
-            curr_meta.update({
-                "detected_format": detected_fmt,
-                "detected_mime": self.parser_registry.detect_mime_type(content, doc.filename),
-                "parser_name": parser.parser_name,
-                "parser_version": parser.parser_version,
-            })
+            curr_meta.update(
+                {
+                    "detected_format": detected_fmt,
+                    "detected_mime": self.parser_registry.detect_mime_type(content, doc.filename),
+                    "parser_name": parser.parser_name,
+                    "parser_version": parser.parser_version,
+                }
+            )
             doc.metadata_json = curr_meta
 
             await self.job_repo.record_event(
@@ -831,7 +851,9 @@ class IngestionService:
 
             await self.session.commit()
             await self.session.refresh(job)
-            logger.info(f"Ingestion job completed: job={job_uuid} doc={doc.id} chunks={len(saved_chunks)}")
+            logger.info(
+                f"Ingestion job completed: job={job_uuid} doc={doc.id} chunks={len(saved_chunks)}"
+            )
             return job
 
         except Exception as e:
@@ -845,7 +867,11 @@ class IngestionService:
         from app.vectorstores.base import VectorPoint
         from app.vectorstores.registry import get_vector_store
 
-        kb_id = uuid.UUID(str(knowledge_base_id)) if isinstance(knowledge_base_id, str) else knowledge_base_id
+        kb_id = (
+            uuid.UUID(str(knowledge_base_id))
+            if isinstance(knowledge_base_id, str)
+            else knowledge_base_id
+        )
         ret_repo = RetrievalRepository(self.session, self.tenant_id)
         ret_cfg = await ret_repo.get_or_create_config(kb_id)
 
@@ -904,7 +930,9 @@ class IngestionService:
                             "embedding_version": ret_cfg.embedding_version,
                             "provider": emb.provider,
                             "model": emb.model,
-                            "content": next((c.content for c in chunks if c.id == emb.chunk_id), ""),
+                            "content": next(
+                                (c.content for c in chunks if c.id == emb.chunk_id), ""
+                            ),
                         },
                     )
                     for emb in embeddings
@@ -926,7 +954,6 @@ class IngestionService:
             emb_job.completed_at = datetime.now(timezone.utc)
             await self.session.commit()
             raise
-
 
 
 async def run_ingestion_in_background(tenant_id: uuid.UUID, job_id: uuid.UUID) -> None:

@@ -11,11 +11,15 @@ from app.services.ingestion.service import IngestionService
 
 
 @pytest.mark.asyncio
-async def test_ingestion_pipeline_end_to_end_with_embeddings(db_session: AsyncSession, seed_data: dict):
+async def test_ingestion_pipeline_end_to_end_with_embeddings(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
 
     # 1. Create Knowledge Base configured with mock embedding provider
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="AI Knowledge Base", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="AI Knowledge Base", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
@@ -63,7 +67,9 @@ async def test_ingestion_pipeline_end_to_end_with_embeddings(db_session: AsyncSe
 async def test_fts_only_mode_skips_embedding_generation(db_session: AsyncSession, seed_data: dict):
     tenant_a = seed_data["tenant_a"]
 
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="FTS Only Manuals", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="FTS Only Manuals", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 

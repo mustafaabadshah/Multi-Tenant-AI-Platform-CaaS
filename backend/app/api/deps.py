@@ -191,7 +191,6 @@ async def get_current_tenant_context(
             detail="Access denied: You do not have active membership in this workspace",
         )
 
-
     role = membership.role
     perms = {p.name for p in role.permissions}
 

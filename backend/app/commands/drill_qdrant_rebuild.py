@@ -57,7 +57,7 @@ def build_disposable_collection_name(run_tag: str, dims: int = DRILL_DIMS) -> tu
 
 def assert_disposable_drill_collection(collection_name: str) -> None:
     """Strictly assert collection name adheres to the disposable drill namespace.
-    
+
     Refuses any collection matching application-wide, shared, or production collections,
     or lacking the dedicated drill disposable prefix.
     """
@@ -115,7 +115,9 @@ async def run_qdrant_application_rebuild_drill(
     # Enforce disposable isolation assertion upfront
     assert_disposable_drill_collection(drill_collection_full)
 
-    engine = get_engine(host=pg_host, port=pg_port, db_name=pg_db, user=pg_user, password=pg_password)
+    engine = get_engine(
+        host=pg_host, port=pg_port, db_name=pg_db, user=pg_user, password=pg_password
+    )
     session_maker = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
     # Initialize vector store with dedicated disposable collection name
@@ -154,7 +156,9 @@ async def run_qdrant_application_rebuild_drill(
         # -----------------------------------------------------------------
         # Step 1: Create and persist source entities in PostgreSQL
         # -----------------------------------------------------------------
-        print("[Drill Step 1/7] Persisting disposable tenant, KB, document, and chunks in PostgreSQL...")
+        print(
+            "[Drill Step 1/7] Persisting disposable tenant, KB, document, and chunks in PostgreSQL..."
+        )
         async with session_maker() as session:
             tenant = Tenant(
                 id=drill_tenant_id,
@@ -238,13 +242,19 @@ async def run_qdrant_application_rebuild_drill(
 
         # Step 1b: Verify persisted PostgreSQL source data in a clean, separate session
         async with session_maker() as verify_session:
-            chunk_stmt = select(DocumentChunk).where(DocumentChunk.knowledge_base_id == drill_kb_id).order_by(DocumentChunk.chunk_index)
+            chunk_stmt = (
+                select(DocumentChunk)
+                .where(DocumentChunk.knowledge_base_id == drill_kb_id)
+                .order_by(DocumentChunk.chunk_index)
+            )
             persisted_chunks = list((await verify_session.execute(chunk_stmt)).scalars().all())
             if len(persisted_chunks) != 2:
                 print("ERROR: Failed to persist test chunks in PostgreSQL.", file=sys.stderr)
                 return False
 
-            chunk_hashes = [hashlib.sha256(c.content.encode("utf-8")).hexdigest() for c in persisted_chunks]
+            chunk_hashes = [
+                hashlib.sha256(c.content.encode("utf-8")).hexdigest() for c in persisted_chunks
+            ]
             evidence_dict["postgres_source_chunk_count"] = len(persisted_chunks)
             evidence_dict["postgres_source_chunk_hashes"] = chunk_hashes
 
@@ -254,13 +264,18 @@ async def run_qdrant_application_rebuild_drill(
         # -----------------------------------------------------------------
         # Step 2: Initial Application-Driven Indexing
         # -----------------------------------------------------------------
-        print("[Drill Step 2/7] Running initial indexing via IngestionService.reindex_knowledge_base...")
+        print(
+            "[Drill Step 2/7] Running initial indexing via IngestionService.reindex_knowledge_base..."
+        )
         async with session_maker() as init_session:
             ingestion_service = IngestionService(init_session, drill_tenant_id)
             initial_job = await ingestion_service.reindex_knowledge_base(drill_kb_id)
 
             if initial_job.status != "COMPLETED" or initial_job.processed_chunks != 2:
-                print(f"ERROR: Initial application indexing failed. Job status: {initial_job.status}", file=sys.stderr)
+                print(
+                    f"ERROR: Initial application indexing failed. Job status: {initial_job.status}",
+                    file=sys.stderr,
+                )
                 return False
 
             print("INITIAL_APPLICATION_INDEX_PASS")
@@ -275,7 +290,9 @@ async def run_qdrant_application_rebuild_drill(
 
         initial_search = await qdrant_store.search(
             query_vector=query_vec,
-            filter_criteria=VectorStoreFilter(tenant_id=drill_tenant_id, knowledge_base_ids=[drill_kb_id]),
+            filter_criteria=VectorStoreFilter(
+                tenant_id=drill_tenant_id, knowledge_base_ids=[drill_kb_id]
+            ),
             limit=5,
         )
         if len(initial_search) == 0:
@@ -285,7 +302,9 @@ async def run_qdrant_application_rebuild_drill(
         # Verify cross-tenant isolation before deletion
         foreign_search = await qdrant_store.search(
             query_vector=query_vec,
-            filter_criteria=VectorStoreFilter(tenant_id=foreign_tenant_id, knowledge_base_ids=[drill_kb_id]),
+            filter_criteria=VectorStoreFilter(
+                tenant_id=foreign_tenant_id, knowledge_base_ids=[drill_kb_id]
+            ),
             limit=5,
         )
         if len(foreign_search) != 0:
@@ -295,7 +314,9 @@ async def run_qdrant_application_rebuild_drill(
         # -----------------------------------------------------------------
         # Step 4: Simulate Catastrophic Collection Loss
         # -----------------------------------------------------------------
-        print(f"[Drill Step 4/7] Simulating catastrophic collection loss: Deleting '{drill_collection_full}'...")
+        print(
+            f"[Drill Step 4/7] Simulating catastrophic collection loss: Deleting '{drill_collection_full}'..."
+        )
         await safe_delete_drill_collection(qclient, drill_collection_full)
 
         # Assert collection is completely absent
@@ -325,7 +346,10 @@ async def run_qdrant_application_rebuild_drill(
             print("APPLICATION_REINDEX_CALL_RETURNED")
 
             if rebuild_job.status != "COMPLETED":
-                print(f"ERROR: Application reindex failed. Job status: {rebuild_job.status}", file=sys.stderr)
+                print(
+                    f"ERROR: Application reindex failed. Job status: {rebuild_job.status}",
+                    file=sys.stderr,
+                )
                 return False
 
             evidence_dict["rebuild_job_id"] = str(rebuild_job.id)
@@ -351,17 +375,25 @@ async def run_qdrant_application_rebuild_drill(
         evidence_dict["actual_point_count"] = rebuilt_col_info.points_count
 
         if rebuilt_col_info.points_count != 2:
-            print(f"ERROR: Expected 2 points after rebuild, got {rebuilt_col_info.points_count}.", file=sys.stderr)
+            print(
+                f"ERROR: Expected 2 points after rebuild, got {rebuilt_col_info.points_count}.",
+                file=sys.stderr,
+            )
             return False
 
         # Search with authorized tenant
         rebuilt_search = await qdrant_store.search(
             query_vector=query_vec,
-            filter_criteria=VectorStoreFilter(tenant_id=drill_tenant_id, knowledge_base_ids=[drill_kb_id]),
+            filter_criteria=VectorStoreFilter(
+                tenant_id=drill_tenant_id, knowledge_base_ids=[drill_kb_id]
+            ),
             limit=5,
         )
         if len(rebuilt_search) == 0:
-            print("ERROR: Rebuilt collection search returned 0 results for authorized tenant.", file=sys.stderr)
+            print(
+                "ERROR: Rebuilt collection search returned 0 results for authorized tenant.",
+                file=sys.stderr,
+            )
             return False
 
         # Verify content fidelity
@@ -373,7 +405,9 @@ async def run_qdrant_application_rebuild_drill(
         # Verify cross-tenant isolation after rebuild
         rebuilt_foreign_search = await qdrant_store.search(
             query_vector=query_vec,
-            filter_criteria=VectorStoreFilter(tenant_id=foreign_tenant_id, knowledge_base_ids=[drill_kb_id]),
+            filter_criteria=VectorStoreFilter(
+                tenant_id=foreign_tenant_id, knowledge_base_ids=[drill_kb_id]
+            ),
             limit=5,
         )
         if len(rebuilt_foreign_search) != 0:
@@ -396,7 +430,10 @@ async def run_qdrant_application_rebuild_drill(
 
         col_info_second = await qclient.get_collection(drill_collection_full)
         if col_info_second.points_count != 2:
-            print(f"ERROR: Repeated reindex created duplicate points! Count: {col_info_second.points_count}", file=sys.stderr)
+            print(
+                f"ERROR: Repeated reindex created duplicate points! Count: {col_info_second.points_count}",
+                file=sys.stderr,
+            )
             return False
 
         print("IDEMPOTENT_REINDEX_PASS")
@@ -452,15 +489,17 @@ def main():
 
     args = parser.parse_args()
 
-    success = asyncio.run(run_qdrant_application_rebuild_drill(
-        pg_host=args.pg_host,
-        pg_port=args.pg_port,
-        pg_db=args.pg_db,
-        pg_user=args.pg_user,
-        pg_password=args.pg_password,
-        qdrant_url=args.qdrant_url,
-        evidence_path=args.evidence_path,
-    ))
+    success = asyncio.run(
+        run_qdrant_application_rebuild_drill(
+            pg_host=args.pg_host,
+            pg_port=args.pg_port,
+            pg_db=args.pg_db,
+            pg_user=args.pg_user,
+            pg_password=args.pg_password,
+            qdrant_url=args.qdrant_url,
+            evidence_path=args.evidence_path,
+        )
+    )
 
     sys.exit(0 if success else 1)
 

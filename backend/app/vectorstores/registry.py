@@ -37,7 +37,8 @@ class VectorStoreRegistry:
             return QdrantVectorStore(
                 url=custom_endpoint or settings.QDRANT_URL,
                 api_key=custom_api_key or settings.QDRANT_API_KEY,
-                collection_name=custom_collection_name or getattr(settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks"),
+                collection_name=custom_collection_name
+                or getattr(settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks"),
             )
 
         if st in ("fts", "full_text_search", "lexical"):
@@ -49,7 +50,8 @@ class VectorStoreRegistry:
         if session:
             return PgVectorStore(session)
         return QdrantVectorStore(
-            collection_name=custom_collection_name or getattr(settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks")
+            collection_name=custom_collection_name
+            or getattr(settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks")
         )
 
     @staticmethod

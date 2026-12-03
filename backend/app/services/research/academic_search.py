@@ -8,19 +8,48 @@ rigorous, source-grounded research comparisons without relying on spontaneous to
 import logging
 import re
 import uuid
-from typing import Any, Optional
+from typing import Optional
 
-from app.services.web.search import ArxivSearchProvider, WebSearchService
+from app.services.web.search import ArxivSearchProvider
 from app.vectorstores.base import VectorSearchResult
 
 logger = logging.getLogger("mmaip.research.academic_search")
 
 # Words to strip when extracting the core scientific topic from search commands
 _SEARCH_COMMAND_STOPWORDS = {
-    "search", "find", "look", "up", "get", "retrieve", "recent", "latest", "newest",
-    "papers", "paper", "studies", "study", "literature", "preprints", "preprint",
-    "arxiv", "articles", "article", "for", "about", "on", "in", "the", "a", "an",
-    "some", "any", "please", "can", "you", "could", "would",
+    "search",
+    "find",
+    "look",
+    "up",
+    "get",
+    "retrieve",
+    "recent",
+    "latest",
+    "newest",
+    "papers",
+    "paper",
+    "studies",
+    "study",
+    "literature",
+    "preprints",
+    "preprint",
+    "arxiv",
+    "articles",
+    "article",
+    "for",
+    "about",
+    "on",
+    "in",
+    "the",
+    "a",
+    "an",
+    "some",
+    "any",
+    "please",
+    "can",
+    "you",
+    "could",
+    "would",
 }
 
 
@@ -46,30 +75,46 @@ def detect_academic_search_intent(user_message: str) -> tuple[bool, str, bool, b
         return False, "", False, False
 
     # Exclude queries solely asking about an already uploaded document without search action
-    if re.search(r"^(?:according to|based on|in|from)\s+(?:my\s+)?(?:uploaded\s+)?(?:paper|document|pdf|file)\b", lower_msg) and not re.search(r"\b(?:search|find|look up)\b", lower_msg):
+    if re.search(
+        r"^(?:according to|based on|in|from)\s+(?:my\s+)?(?:uploaded\s+)?(?:paper|document|pdf|file)\b",
+        lower_msg,
+    ) and not re.search(r"\b(?:search|find|look up)\b", lower_msg):
         return False, "", False, False
 
     # Explicit comparison markers with uploaded materials
-    wants_comparison = bool(re.search(
-        r"\b(?:compare|comparison|versus|vs\.?)\b.*\b(?:my\s+)?(?:uploaded|document|paper|file|pdf|kb)\b"
-        r"|\b(?:with|against)\s+my\s+(?:uploaded\s+)?(?:paper|document|file|pdf)\b",
-        lower_msg,
-    ))
+    wants_comparison = bool(
+        re.search(
+            r"\b(?:compare|comparison|versus|vs\.?)\b.*\b(?:my\s+)?(?:uploaded|document|paper|file|pdf|kb)\b"
+            r"|\b(?:with|against)\s+my\s+(?:uploaded\s+)?(?:paper|document|file|pdf)\b",
+            lower_msg,
+        )
+    )
 
     wants_recent = bool(re.search(r"\b(?:recent|latest|newest|current|202[3-6])\b", lower_msg))
 
     # Core academic search patterns
-    has_explicit_search = bool(re.search(
-        r"\b(?:search|find|look up|retrieve)\b.*\b(?:papers?|studies|study|literature|preprints?|arxiv|publications?)\b",
-        lower_msg,
-    ))
+    has_explicit_search = bool(
+        re.search(
+            r"\b(?:search|find|look up|retrieve)\b.*\b(?:papers?|studies|study|literature|preprints?|arxiv|publications?)\b",
+            lower_msg,
+        )
+    )
     has_arxiv_keyword = bool(re.search(r"\barxiv\b", lower_msg))
-    has_academic_paper_phrase = bool(re.search(
-        r"\b(?:recent|academic|scientific|research)\s+(?:papers?|studies|preprints?|literature)\b",
-        lower_msg,
-    ))
+    has_academic_paper_phrase = bool(
+        re.search(
+            r"\b(?:recent|academic|scientific|research)\s+(?:papers?|studies|preprints?|literature)\b",
+            lower_msg,
+        )
+    )
 
-    is_academic = has_explicit_search or has_arxiv_keyword or (has_academic_paper_phrase and (wants_comparison or "search" in lower_msg or "find" in lower_msg))
+    is_academic = (
+        has_explicit_search
+        or has_arxiv_keyword
+        or (
+            has_academic_paper_phrase
+            and (wants_comparison or "search" in lower_msg or "find" in lower_msg)
+        )
+    )
 
     if not is_academic:
         return False, "", False, False
@@ -146,7 +191,9 @@ async def execute_academic_search_preflight(
         # Safe bounded abstract representation (up to 650 chars for free-tier token economy)
         clean_abstract = snippet[:650].strip()
 
-        date_line = f"Published: {pub_date}" + (f" (Updated: {updated_date})" if updated_date and updated_date != pub_date else "")
+        date_line = f"Published: {pub_date}" + (
+            f" (Updated: {updated_date})" if updated_date and updated_date != pub_date else ""
+        )
         content = (
             f"[arXiv Preprint: {title}]\n"
             f"Authors: {authors}\n"

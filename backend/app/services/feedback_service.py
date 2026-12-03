@@ -5,21 +5,18 @@ from datetime import UTC, datetime
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.models.administration import AuditLog
 from app.models.assistant import Assistant
 from app.models.conversation import Conversation, Message, MessageFeedback
 from app.models.user import User
 from app.schemas.feedback import (
-    FeedbackCategory,
     FeedbackRating,
     FeedbackStatus,
     FeedbackTelemetryResponse,
     MessageFeedbackCreate,
-    MessageFeedbackUpdate,
 )
 
 
@@ -196,24 +193,26 @@ class FeedbackService:
             snippet = None
             if msg_content:
                 snippet = msg_content[:150] + ("..." if len(msg_content) > 150 else "")
-            results.append({
-                "id": fb.id,
-                "tenant_id": fb.tenant_id,
-                "conversation_id": fb.conversation_id,
-                "message_id": fb.message_id,
-                "assistant_id": fb.assistant_id,
-                "assistant_name": asst_name or "Unknown Assistant",
-                "user_id": fb.user_id,
-                "user_email": user_email or "Unknown User",
-                "rating": fb.rating,
-                "category": fb.category,
-                "comment": fb.comment,
-                "status": fb.status,
-                "admin_notes": fb.admin_notes,
-                "message_content_snippet": snippet,
-                "created_at": fb.created_at,
-                "updated_at": fb.updated_at,
-            })
+            results.append(
+                {
+                    "id": fb.id,
+                    "tenant_id": fb.tenant_id,
+                    "conversation_id": fb.conversation_id,
+                    "message_id": fb.message_id,
+                    "assistant_id": fb.assistant_id,
+                    "assistant_name": asst_name or "Unknown Assistant",
+                    "user_id": fb.user_id,
+                    "user_email": user_email or "Unknown User",
+                    "rating": fb.rating,
+                    "category": fb.category,
+                    "comment": fb.comment,
+                    "status": fb.status,
+                    "admin_notes": fb.admin_notes,
+                    "message_content_snippet": snippet,
+                    "created_at": fb.created_at,
+                    "updated_at": fb.updated_at,
+                }
+            )
         return results
 
     async def update_feedback_status(

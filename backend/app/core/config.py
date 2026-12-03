@@ -32,8 +32,12 @@ class Settings(BaseSettings):
 
     # Security & JWT
     SECRET_KEY: str = "dev-secret-key-change-me-in-production-min-32-bytes-long"
-    PREVIOUS_SECRET_KEYS: str = ""  # Comma-separated previous secret keys for seamless decryption during key rotation
-    SECRET_ENCRYPTION_KEY: str = ""  # Dedicated Fernet key material for BYOK secrets; falls back to SECRET_KEY when unset
+    PREVIOUS_SECRET_KEYS: str = (
+        ""  # Comma-separated previous secret keys for seamless decryption during key rotation
+    )
+    SECRET_ENCRYPTION_KEY: str = (
+        ""  # Dedicated Fernet key material for BYOK secrets; falls back to SECRET_KEY when unset
+    )
     JWT_SECRET: str = "dev-jwt-secret-key-change-me-in-production-min-32-bytes"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60

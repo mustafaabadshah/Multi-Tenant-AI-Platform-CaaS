@@ -17,25 +17,18 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import (
-    Boolean,
     Column,
     DateTime,
-    Float,
-    ForeignKey,
-    Integer,
     MetaData,
     String,
     Table,
-    Text,
     Uuid,
     create_engine,
     insert,
     inspect,
-    select,
     text,
 )
 from sqlalchemy.orm import Session
@@ -57,7 +50,9 @@ def test_scenario_a_linear_migration_dag_continuity():
     """Verify unbroken linear DAG chain from 0015 head all the way to 0001."""
     versions_dir = Path(__file__).resolve().parent.parent / "alembic" / "versions"
     migration_files = sorted(versions_dir.glob("*.py"))
-    assert len(migration_files) >= 15, f"Expected at least 15 migrations, found {len(migration_files)}"
+    assert len(migration_files) >= 15, (
+        f"Expected at least 15 migrations, found {len(migration_files)}"
+    )
 
     revisions: dict[str, dict] = {}
     for mf in migration_files:
@@ -159,7 +154,9 @@ def test_scenario_b_progressive_upgrade_with_preexisting_data():
 
     now = datetime.now(UTC)
     with Session(engine) as session:
-        session.execute(insert(tenants).values(id=tenant_id, name="Acme Staging Corp", slug="acme-staging"))
+        session.execute(
+            insert(tenants).values(id=tenant_id, name="Acme Staging Corp", slug="acme-staging")
+        )
         session.execute(
             insert(users).values(
                 id=user_id,

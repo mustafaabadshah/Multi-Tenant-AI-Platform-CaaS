@@ -32,7 +32,9 @@ from app.vectorstores.qdrant_store import QdrantVectorStore
 pytestmark = pytest.mark.usefixtures("enable_public_features")
 
 
-async def _create_test_assistant(db: AsyncSession, tenant_id: uuid.UUID, name: str = "Test Asst") -> Assistant:
+async def _create_test_assistant(
+    db: AsyncSession, tenant_id: uuid.UUID, name: str = "Test Asst"
+) -> Assistant:
     asst = Assistant(
         id=uuid.uuid4(),
         tenant_id=tenant_id,
@@ -54,7 +56,9 @@ async def _create_test_assistant(db: AsyncSession, tenant_id: uuid.UUID, name: s
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_assistant_update_denied(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_cross_tenant_assistant_update_denied(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Tenant B cannot update Tenant A's assistant (returns 404)."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -73,12 +77,20 @@ async def test_cross_tenant_assistant_update_denied(client: AsyncClient, seed_da
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_evaluations_isolation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_cross_tenant_evaluations_isolation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Tenant B cannot read or run evaluations on Tenant A's datasets or assistants."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
-    headers_a = {"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(tenant_a.id)}
-    headers_b = {"Authorization": f"Bearer {seed_data['token_b_owner']}", "X-Tenant-ID": str(tenant_b.id)}
+    headers_a = {
+        "Authorization": f"Bearer {seed_data['token_a_owner']}",
+        "X-Tenant-ID": str(tenant_a.id),
+    }
+    headers_b = {
+        "Authorization": f"Bearer {seed_data['token_b_owner']}",
+        "X-Tenant-ID": str(tenant_b.id),
+    }
 
     asst_a = await _create_test_assistant(db_session, tenant_a.id, "Eval Asst A")
     eval_svc_a = EvaluationService(db_session, tenant_a.id)
@@ -90,7 +102,11 @@ async def test_cross_tenant_evaluations_isolation(client: AsyncClient, seed_data
     # Trigger evaluation run in Tenant A
     run_res = await client.post(
         "/api/v1/evaluations/runs",
-        json={"assistant_id": str(asst_a.id), "dataset_id": str(dataset_a.id), "eval_type": "deterministic"},
+        json={
+            "assistant_id": str(asst_a.id),
+            "dataset_id": str(dataset_a.id),
+            "eval_type": "deterministic",
+        },
         headers=headers_a,
     )
     assert run_res.status_code == 201
@@ -115,7 +131,9 @@ async def test_cross_tenant_evaluations_isolation(client: AsyncClient, seed_data
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_usage_isolation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_cross_tenant_usage_isolation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Tenant B cannot read Tenant A's usage records or spoof X-Tenant-ID."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -134,21 +152,29 @@ async def test_cross_tenant_usage_isolation(client: AsyncClient, seed_data: dict
     await db_session.commit()
 
     # Bob queries usage with Tenant B context -> MUST NOT see Tenant A's 7000 tokens
-    headers_b = {"Authorization": f"Bearer {seed_data['token_b_owner']}", "X-Tenant-ID": str(tenant_b.id)}
+    headers_b = {
+        "Authorization": f"Bearer {seed_data['token_b_owner']}",
+        "X-Tenant-ID": str(tenant_b.id),
+    }
     usage_res_b = await client.get("/api/v1/providers/usage", headers=headers_b)
     assert usage_res_b.status_code == 200
     data_b = usage_res_b.json()
     assert data_b["monthly_tokens_used"] == 0
 
     # Bob attempts to spoof Tenant A's ID with his Tenant B token -> 403 Forbidden
-    spoofed = {"Authorization": f"Bearer {seed_data['token_b_owner']}", "X-Tenant-ID": str(tenant_a.id)}
+    spoofed = {
+        "Authorization": f"Bearer {seed_data['token_b_owner']}",
+        "X-Tenant-ID": str(tenant_a.id),
+    }
     spoof_res = await client.get("/api/v1/providers/usage", headers=spoofed)
     assert spoof_res.status_code == 403
     assert "Access denied" in spoof_res.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_revoked_member_access_blocked(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_revoked_member_access_blocked(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """A revoked/inactive organization member is denied workspace access (403 Forbidden)."""
     tenant_a = seed_data["tenant_a"]
     user_emp = seed_data["user_a_employee"]
@@ -181,11 +207,16 @@ async def test_revoked_member_access_blocked(client: AsyncClient, seed_data: dic
 
 
 @pytest.mark.asyncio
-async def test_public_publishing_domain_whitelist_enforcement(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_public_publishing_domain_whitelist_enforcement(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Embed chat enforces domain whitelist; unpermitted origins are rejected with 403."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Domain Protected Asst")
-    headers_a = {"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(tenant_a.id)}
+    headers_a = {
+        "Authorization": f"Bearer {seed_data['token_a_owner']}",
+        "X-Tenant-ID": str(tenant_a.id),
+    }
 
     # Publish with strict allowed_domains
     pub_res = await client.post(
@@ -224,11 +255,16 @@ async def test_public_publishing_domain_whitelist_enforcement(client: AsyncClien
 
 
 @pytest.mark.asyncio
-async def test_unpublish_revokes_public_access(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_unpublish_revokes_public_access(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Unpublishing an assistant immediately revokes public metadata and chat endpoints."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_test_assistant(db_session, tenant_a.id, "Unpublishable Asst")
-    headers_a = {"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(tenant_a.id)}
+    headers_a = {
+        "Authorization": f"Bearer {seed_data['token_a_owner']}",
+        "X-Tenant-ID": str(tenant_a.id),
+    }
 
     # Publish
     pub_res = await client.post(
@@ -261,7 +297,9 @@ async def test_expired_public_session_isolation(db_session: AsyncSession, seed_d
     asst = await _create_test_assistant(db_session, tenant_a.id, "Expiry Test Asst")
 
     pub_svc = PublishingService(db_session, tenant_a.id)
-    pub = await pub_svc.publish_assistant(asst.id, payload=AssistantPublicationCreate(visibility="PUBLIC"))
+    pub = await pub_svc.publish_assistant(
+        asst.id, payload=AssistantPublicationCreate(visibility="PUBLIC")
+    )
 
     # Create an already-expired session
     old_token = "sess_expired_1234567890abcdef"
@@ -277,6 +315,7 @@ async def test_expired_public_session_isolation(db_session: AsyncSession, seed_d
 
     # When resolving with the expired token, it must reject with 401 Unauthorized
     from fastapi import HTTPException
+
     with pytest.raises(HTTPException) as exc_info:
         await pub_svc.get_or_create_public_session(
             publication_id=pub.id,
@@ -292,18 +331,27 @@ async def test_expired_public_session_isolation(db_session: AsyncSession, seed_d
 
 
 @pytest.mark.asyncio
-async def test_developer_api_key_security_matrix(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_developer_api_key_security_matrix(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     """Verify key validation, scopes, one-time plaintext visibility, and hashing."""
     tenant_a = seed_data["tenant_a"]
     _tenant_b = seed_data["tenant_b"]
     asst_a1 = await _create_test_assistant(db_session, tenant_a.id, "Asst A1")
     _asst_a2 = await _create_test_assistant(db_session, tenant_a.id, "Asst A2")
-    headers_a = {"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(tenant_a.id)}
+    headers_a = {
+        "Authorization": f"Bearer {seed_data['token_a_owner']}",
+        "X-Tenant-ID": str(tenant_a.id),
+    }
 
     # 1. Create Key with assistant:read scope ONLY, restricted to asst_a1
     create_res = await client.post(
         "/api/v1/developer/api-keys",
-        json={"name": "Read Only Key", "scopes": ["assistant:read"], "assistant_id": str(asst_a1.id)},
+        json={
+            "name": "Read Only Key",
+            "scopes": ["assistant:read"],
+            "assistant_id": str(asst_a1.id),
+        },
         headers=headers_a,
     )
     assert create_res.status_code == 201
@@ -341,7 +389,9 @@ async def test_developer_api_key_security_matrix(client: AsyncClient, seed_data:
     assert res_revoked.status_code == 401
 
     # 5. Invalid key format/token -> 401 Unauthorized
-    res_invalid = await client.get("/api/v1/developer/assistants", headers={"Authorization": "Bearer mmaip_live_fake12345"})
+    res_invalid = await client.get(
+        "/api/v1/developer/assistants", headers={"Authorization": "Bearer mmaip_live_fake12345"}
+    )
     assert res_invalid.status_code == 401
 
 
@@ -370,10 +420,14 @@ async def test_qdrant_empty_filter_fails_closed():
 
 
 @pytest.mark.asyncio
-async def test_public_chat_runtime_strictly_excludes_non_public_documents(db_session: AsyncSession, seed_data: dict):
+async def test_public_chat_runtime_strictly_excludes_non_public_documents(
+    db_session: AsyncSession, seed_data: dict
+):
     """AssistantRuntime with is_public=True only retrieves documents where access_level == 'PUBLIC'."""
     tenant_a = seed_data["tenant_a"]
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Public Boundary KB", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Public Boundary KB", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
@@ -439,6 +493,7 @@ async def test_commercial_provider_requires_active_byok(db_session: AsyncSession
     db_session.add(asst)
 
     from app.models.conversation import Conversation
+
     conv = Conversation(
         id=uuid.uuid4(),
         tenant_id=tenant_a.id,
@@ -480,6 +535,7 @@ async def test_quota_concurrency_in_flight_reservation(db_session: AsyncSession,
 
     # 2. Second request for 2,000 tokens must be rejected because in-flight + requested > 5,000
     from fastapi import HTTPException
+
     with pytest.raises(HTTPException) as exc_info:
         await quota_svc.reserve_quota(estimated_tokens=2000)
     assert exc_info.value.status_code == 429

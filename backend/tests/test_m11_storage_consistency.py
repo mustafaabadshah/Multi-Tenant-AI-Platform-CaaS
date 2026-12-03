@@ -54,15 +54,11 @@ async def kb_a(db_session: AsyncSession, seed_data: dict) -> KnowledgeBase:
 
 
 def _patch_ingestion_storage(monkeypatch, storage: LocalStorageProvider) -> None:
-    monkeypatch.setattr(
-        "app.services.ingestion.service.get_storage_provider", lambda: storage
-    )
+    monkeypatch.setattr("app.services.ingestion.service.get_storage_provider", lambda: storage)
 
 
 def _patch_documents_storage(monkeypatch, storage: LocalStorageProvider) -> None:
-    monkeypatch.setattr(
-        "app.api.v1.documents.get_storage_provider", lambda: storage
-    )
+    monkeypatch.setattr("app.api.v1.documents.get_storage_provider", lambda: storage)
 
 
 async def _create_kb(
@@ -161,8 +157,10 @@ async def test_upload_compensation_removes_object_when_db_write_fails(
     assert await storage.list_keys(str(tenant_id)) == []
 
     documents = (
-        await db_session.execute(select(Document).where(Document.tenant_id == tenant_id))
-    ).scalars().all()
+        (await db_session.execute(select(Document).where(Document.tenant_id == tenant_id)))
+        .scalars()
+        .all()
+    )
     assert documents == []
 
 
@@ -205,13 +203,17 @@ async def test_delete_storage_failure_keeps_db_row_and_raises(
     assert response.status_code == 502
 
     stored = (
-        await db_session.execute(
-            select(Document).where(
-                Document.id == document_id,
-                Document.tenant_id == tenant.id,
+        (
+            await db_session.execute(
+                select(Document).where(
+                    Document.id == document_id,
+                    Document.tenant_id == tenant.id,
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     assert stored is not None
     assert await storage.exists(str(tenant.id), file_path)
 
@@ -246,13 +248,17 @@ async def test_delete_success_removes_db_row_and_object(
     assert response.status_code == 204
 
     stored = (
-        await db_session.execute(
-            select(Document).where(
-                Document.id == document_id,
-                Document.tenant_id == tenant.id,
+        (
+            await db_session.execute(
+                select(Document).where(
+                    Document.id == document_id,
+                    Document.tenant_id == tenant.id,
+                )
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     assert stored is None
     assert not await storage.exists(str(tenant.id), file_path)
 
@@ -325,31 +331,43 @@ async def test_terminal_ingestion_failure_removes_partial_chunks_and_embeddings(
     assert executed.stage == "FAILED"
 
     fresh_document = (
-        await db_session.execute(
-            select(Document).where(
-                Document.id == document_id,
-                Document.tenant_id == tenant_id,
+        (
+            await db_session.execute(
+                select(Document).where(
+                    Document.id == document_id,
+                    Document.tenant_id == tenant_id,
+                )
             )
         )
-    ).scalars().one()
+        .scalars()
+        .one()
+    )
     assert fresh_document.status == "FAILED"
 
     remaining_chunks = (
-        await db_session.execute(
-            select(DocumentChunk).where(
-                DocumentChunk.document_id == document_id,
-                DocumentChunk.tenant_id == tenant_id,
+        (
+            await db_session.execute(
+                select(DocumentChunk).where(
+                    DocumentChunk.document_id == document_id,
+                    DocumentChunk.tenant_id == tenant_id,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     remaining_embeddings = (
-        await db_session.execute(
-            select(ChunkEmbedding).where(
-                ChunkEmbedding.document_id == document_id,
-                ChunkEmbedding.tenant_id == tenant_id,
+        (
+            await db_session.execute(
+                select(ChunkEmbedding).where(
+                    ChunkEmbedding.document_id == document_id,
+                    ChunkEmbedding.tenant_id == tenant_id,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert remaining_chunks == []
     assert remaining_embeddings == []
     assert fresh_document.total_chunks == 0
@@ -438,18 +456,13 @@ async def test_reconciliation_fix_marks_missing_documents_failed_only(
     await db_session.refresh(missing_document)
     await db_session.refresh(present_document)
     assert missing_document.status == "FAILED"
-    assert (
-        missing_document.metadata_json["storage_reconciliation"]["state"]
-        == "OBJECT_MISSING"
-    )
+    assert missing_document.metadata_json["storage_reconciliation"]["state"] == "OBJECT_MISSING"
     assert present_document.status == "QUEUED"
     assert report["fixed"]["documents_marked_failed"] == 1
     assert report["fixed"]["orphan_objects_deleted"] == 0
 
     stored = (
-        await db_session.execute(
-            select(Document.id).where(Document.id == missing_document.id)
-        )
+        await db_session.execute(select(Document.id).where(Document.id == missing_document.id))
     ).scalar_one_or_none()
     assert stored is not None
     assert await storage.exists(str(tenant.id), orphan_key)
@@ -538,9 +551,7 @@ async def test_reconciliation_is_tenant_scoped(
         fix=True,
         delete_orphans=True,
     )
-    assert {row["tenant_id"] for row in tenant_b_report["tenant_results"]} == {
-        str(tenant_b.id)
-    }
+    assert {row["tenant_id"] for row in tenant_b_report["tenant_results"]} == {str(tenant_b.id)}
     assert not await storage.exists(str(tenant_b.id), orphan_b)
     await db_session.refresh(missing_b)
     assert missing_b.status == "FAILED"

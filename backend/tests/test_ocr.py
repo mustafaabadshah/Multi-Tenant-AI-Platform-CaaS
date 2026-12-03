@@ -41,7 +41,7 @@ async def test_scanned_pdf_detection_heuristic():
     doc = pymupdf.open()
     page1 = doc.new_page()
     page1.insert_text((50, 50), "This is text based content.")
-    
+
     # Page 2: empty text
     doc.new_page()
     pdf_bytes = doc.tobytes()

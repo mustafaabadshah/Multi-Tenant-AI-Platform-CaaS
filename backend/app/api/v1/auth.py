@@ -36,7 +36,6 @@ from app.services.session_service import SessionService
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-
 def _invalid_invitation() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
@@ -132,7 +131,6 @@ async def register(
     )
 
 
-
 @router.post("/accept-invite", response_model=TokenResponse)
 async def accept_invite(
     payload: AcceptInviteRequest,
@@ -166,7 +164,8 @@ async def accept_invite(
         raise _invalid_invitation()
 
     # Check whether user is already established in another workspace
-    from sqlalchemy import delete, select
+    from sqlalchemy import select
+
     from app.core.constants import MembershipStatus
     from app.models.membership import TenantMembership
 
@@ -250,6 +249,7 @@ async def decline_invite(
     invitation.is_cancelled = True
 
     from sqlalchemy import delete, select
+
     from app.core.constants import MembershipStatus
     from app.models.membership import TenantMembership
 
@@ -373,7 +373,6 @@ async def refresh_token(
     )
 
 
-
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_profile(
     current_user: User = Depends(get_current_user),
@@ -441,4 +440,3 @@ async def logout_all(
     session_svc = SessionService(db)
     revoked_count = await session_svc.revoke_all_user_sessions(current_user.id, reason="LOGOUT_ALL")
     return {"message": f"Successfully logged out from {revoked_count} active sessions"}
-

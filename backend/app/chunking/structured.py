@@ -29,7 +29,11 @@ def _chunk_table(table: ExtractedTable, max_chars: int) -> list[str]:
     current_len = len(header_block)
 
     for row in table.rows:
-        row_str = "| " + " | ".join(str(c) if c is not None else "" for c in row[:len(table.headers)]) + " |"
+        row_str = (
+            "| "
+            + " | ".join(str(c) if c is not None else "" for c in row[: len(table.headers)])
+            + " |"
+        )
         if current_len + len(row_str) + 1 <= max_chars:
             current_rows.append(row_str)
             current_len += len(row_str) + 1
@@ -75,7 +79,9 @@ class StructuredDocumentChunking(ChunkingStrategy):
                         tenant_id=str(context_meta.get("tenant_id")),
                         knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                         document_id=str(context_meta.get("document_id")),
-                        document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                        document_version_id=str(context_meta.get("document_version_id"))
+                        if context_meta.get("document_version_id")
+                        else None,
                         chunk_index=chunk_idx,
                         page_number=1,
                         heading_path=str(table.page_or_sheet or table.title or "Table"),
@@ -98,7 +104,7 @@ class StructuredDocumentChunking(ChunkingStrategy):
         if extracted_doc.pages and len(extracted_doc.pages) > 0:
             for page in extracted_doc.pages:
                 slide_title = page.metadata.get("slide_title") or f"Page {page.page_number}"
-                
+
                 # If page contains tables, chunk tables with header preservation
                 if page.tables:
                     for table in page.tables:
@@ -111,7 +117,9 @@ class StructuredDocumentChunking(ChunkingStrategy):
                                 tenant_id=str(context_meta.get("tenant_id")),
                                 knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                                 document_id=str(context_meta.get("document_id")),
-                                document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                                document_version_id=str(context_meta.get("document_version_id"))
+                                if context_meta.get("document_version_id")
+                                else None,
                                 chunk_index=chunk_idx,
                                 page_number=page.page_number,
                                 heading_path=slide_title,
@@ -125,7 +133,9 @@ class StructuredDocumentChunking(ChunkingStrategy):
                                 token_count=estimate_tokens(clean_text),
                                 extra={"page_number": page.page_number, "is_table": True},
                             )
-                            processed_chunks.append(ProcessedChunk(content=clean_text, metadata=meta))
+                            processed_chunks.append(
+                                ProcessedChunk(content=clean_text, metadata=meta)
+                            )
                             chunk_idx += 1
                 else:
                     # Non-table page text (e.g. presentation slide text)
@@ -137,7 +147,9 @@ class StructuredDocumentChunking(ChunkingStrategy):
                             tenant_id=str(context_meta.get("tenant_id")),
                             knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                             document_id=str(context_meta.get("document_id")),
-                            document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                            document_version_id=str(context_meta.get("document_version_id"))
+                            if context_meta.get("document_version_id")
+                            else None,
                             chunk_index=chunk_idx,
                             page_number=page.page_number,
                             heading_path=slide_title,

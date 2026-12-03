@@ -48,7 +48,9 @@ class AnthropicLLMProvider(LLMProvider):
             return validate_custom_provider_endpoint(config.base_url)
         return validate_provider_endpoint(self._default_base_url, allow_local=False)
 
-    def _format_payload(self, messages: list[LLMMessage], config: LLMConfig, stream: bool = False) -> dict:
+    def _format_payload(
+        self, messages: list[LLMMessage], config: LLMConfig, stream: bool = False
+    ) -> dict:
         system_parts = []
         anthropic_messages = []
 
@@ -63,7 +65,9 @@ class AnthropicLLMProvider(LLMProvider):
             anthropic_messages = [{"role": "user", "content": "Hello"}]
 
         payload = {
-            "model": config.model if config.model and config.model != "auto" else "claude-3-5-sonnet-20241022",
+            "model": config.model
+            if config.model and config.model != "auto"
+            else "claude-3-5-sonnet-20241022",
             "max_tokens": config.max_tokens or 1024,
             "temperature": config.temperature,
             "messages": anthropic_messages,
@@ -92,7 +96,9 @@ class AnthropicLLMProvider(LLMProvider):
         payload = self._format_payload(messages, config, stream=False)
 
         try:
-            async with httpx.AsyncClient(timeout=config.timeout_seconds, follow_redirects=False) as client:
+            async with httpx.AsyncClient(
+                timeout=config.timeout_seconds, follow_redirects=False
+            ) as client:
                 resp = await client.post(url, headers=headers, json=payload)
 
             if resp.status_code == 401 or resp.status_code == 403:
@@ -127,7 +133,9 @@ class AnthropicLLMProvider(LLMProvider):
             )
 
         except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Anthropic request timed out after {config.timeout_seconds}s") from exc
+            raise LLMTimeoutError(
+                f"Anthropic request timed out after {config.timeout_seconds}s"
+            ) from exc
         except httpx.ConnectError as exc:
             raise LLMConnectionError(f"Failed to connect to Anthropic endpoint: {exc}") from exc
 
@@ -144,21 +152,27 @@ class AnthropicLLMProvider(LLMProvider):
         payload = self._format_payload(messages, config, stream=True)
 
         try:
-            async with httpx.AsyncClient(timeout=config.timeout_seconds, follow_redirects=False) as client:
+            async with httpx.AsyncClient(
+                timeout=config.timeout_seconds, follow_redirects=False
+            ) as client:
                 async with client.stream("POST", url, headers=headers, json=payload) as resp:
                     if resp.status_code == 401 or resp.status_code == 403:
-                        raise LLMAuthenticationError("Anthropic authentication failed. Invalid API key.")
+                        raise LLMAuthenticationError(
+                            "Anthropic authentication failed. Invalid API key."
+                        )
                     elif resp.status_code == 429:
                         raise LLMRateLimitError("Anthropic rate limit exceeded.")
                     elif not resp.is_success:
                         err_text = await resp.aread()
-                        raise LLMConnectionError(f"Anthropic streaming failed: HTTP {resp.status_code} - {err_text.decode('utf-8', errors='ignore')}")
+                        raise LLMConnectionError(
+                            f"Anthropic streaming failed: HTTP {resp.status_code} - {err_text.decode('utf-8', errors='ignore')}"
+                        )
 
                     async for line in resp.aiter_lines():
                         line = line.strip()
                         if not line or not line.startswith("data: "):
                             continue
-                        data_str = line[len("data: "):]
+                        data_str = line[len("data: ") :]
                         if data_str == "[DONE]":
                             break
 
@@ -172,14 +186,20 @@ class AnthropicLLMProvider(LLMProvider):
                             elif event_type == "message_delta":
                                 stop_reason = event_data.get("delta", {}).get("stop_reason")
                                 if stop_reason:
-                                    yield LLMStreamChunk(content_delta="", finish_reason=stop_reason)
+                                    yield LLMStreamChunk(
+                                        content_delta="", finish_reason=stop_reason
+                                    )
                         except json.JSONDecodeError:
                             continue
 
         except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Anthropic streaming timed out after {config.timeout_seconds}s") from exc
+            raise LLMTimeoutError(
+                f"Anthropic streaming timed out after {config.timeout_seconds}s"
+            ) from exc
         except httpx.ConnectError as exc:
-            raise LLMConnectionError(f"Failed to connect to Anthropic streaming endpoint: {exc}") from exc
+            raise LLMConnectionError(
+                f"Failed to connect to Anthropic streaming endpoint: {exc}"
+            ) from exc
 
     async def validate_key(self, config: LLMConfig) -> bool:
         """Validate Anthropic API key via lightweight messages request."""

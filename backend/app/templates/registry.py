@@ -24,7 +24,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="socratic",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Lecture Slides PDF", "Course Syllabus", "Past Exam Papers", "Weekly Reading Notes"],
+        suggested_knowledge=[
+            "Lecture Slides PDF",
+            "Course Syllabus",
+            "Past Exam Papers",
+            "Weekly Reading Notes",
+        ],
         suggested_starter_questions=[
             "Quiz me on the most important concepts from our lecture notes.",
             "Can you break down this difficult topic into 3 key takeaways?",
@@ -52,7 +57,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="balanced",
         default_uncertainty_behavior="clarify",
         default_citation_style="strict",
-        suggested_knowledge=["Textbook Chapters", "Study Guides", "Problem Sets", "Glossary of Terms"],
+        suggested_knowledge=[
+            "Textbook Chapters",
+            "Study Guides",
+            "Problem Sets",
+            "Glossary of Terms",
+        ],
         suggested_starter_questions=[
             "Explain this concept to me using a simple real-world analogy.",
             "Why does this formula/principle work the way it does?",
@@ -83,7 +93,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="detailed",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Course Curriculum Document", "Lesson Notes", "Reference Standards", "Textbook Summaries"],
+        suggested_knowledge=[
+            "Course Curriculum Document",
+            "Lesson Notes",
+            "Reference Standards",
+            "Textbook Summaries",
+        ],
         suggested_starter_questions=[
             "Generate 5 medium-difficulty MCQs based on chapter 3 with an answer key.",
             "Create a 10-question diagnostic quiz with explanations for each distractor.",
@@ -111,7 +126,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="concise",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Textbook PDF", "Class Notes", "Research Papers", "Annotated Summaries"],
+        suggested_knowledge=[
+            "Textbook PDF",
+            "Class Notes",
+            "Research Papers",
+            "Annotated Summaries",
+        ],
         suggested_starter_questions=[
             "What does the textbook say about this topic on page 42?",
             "Summarize the key definitions and formulas from chapter 2.",
@@ -122,7 +142,6 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_temperature=0.1,
         requires_knowledge=False,
     ),
-
     # -------------------------------------------------------------------------
     # BUSINESS
     # -------------------------------------------------------------------------
@@ -145,7 +164,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="professional",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Employee Handbook DOCX", "Health Benefits PDF", "Leave & Travel Policy XLSX", "Code of Conduct"],
+        suggested_knowledge=[
+            "Employee Handbook DOCX",
+            "Health Benefits PDF",
+            "Leave & Travel Policy XLSX",
+            "Code of Conduct",
+        ],
         suggested_starter_questions=[
             "What is our policy on parental leave and how do I apply?",
             "How does the annual expense reimbursement process work?",
@@ -173,7 +197,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="professional",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Engineering Wiki", "Product Specs", "Company OKRs", "Architecture RFCs"],
+        suggested_knowledge=[
+            "Engineering Wiki",
+            "Product Specs",
+            "Company OKRs",
+            "Architecture RFCs",
+        ],
         suggested_starter_questions=[
             "Where can I find our engineering deployment guidelines?",
             "Who owns the billing service integration and what are its dependencies?",
@@ -202,7 +231,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="friendly",
         default_uncertainty_behavior="clarify",
         default_citation_style="general",
-        suggested_knowledge=["Product FAQ", "User Manual PDF", "Release Notes", "Troubleshooting Guide"],
+        suggested_knowledge=[
+            "Product FAQ",
+            "User Manual PDF",
+            "Release Notes",
+            "Troubleshooting Guide",
+        ],
         suggested_starter_questions=[
             "How do I reset my password and configure two-factor authentication?",
             "What are the system requirements for the desktop client?",
@@ -230,7 +264,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="concise",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Standard Operating Procedures PDF", "Safety Checklists", "Equipment Manuals", "Incident Response SOP"],
+        suggested_knowledge=[
+            "Standard Operating Procedures PDF",
+            "Safety Checklists",
+            "Equipment Manuals",
+            "Incident Response SOP",
+        ],
         suggested_starter_questions=[
             "What are the pre-flight checks before performing database maintenance?",
             "What is the emergency shutdown procedure for facility unit 4?",
@@ -241,7 +280,6 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_temperature=0.1,
         requires_knowledge=False,
     ),
-
     # -------------------------------------------------------------------------
     # PERSONAL & PROFESSIONAL
     # -------------------------------------------------------------------------
@@ -262,7 +300,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="balanced",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Resume & CV", "Insurance Policies", "Rental Lease PDF", "Medical Records Summary"],
+        suggested_knowledge=[
+            "Resume & CV",
+            "Insurance Policies",
+            "Rental Lease PDF",
+            "Medical Records Summary",
+        ],
         suggested_starter_questions=[
             "When does my current lease agreement expire and what are the renewal terms?",
             "Summarize the key achievements listed on my resume.",
@@ -290,7 +333,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="academic",
         default_uncertainty_behavior="admit",
         default_citation_style="strict",
-        suggested_knowledge=["Research Papers PDF", "Literature Review Drafts", "Dataset Documentation", "Methodology Notes"],
+        suggested_knowledge=[
+            "Research Papers PDF",
+            "Literature Review Drafts",
+            "Dataset Documentation",
+            "Methodology Notes",
+        ],
         suggested_starter_questions=[
             "What are the key methodology differences between these two papers?",
             "Summarize the empirical findings regarding transformer attention mechanisms.",
@@ -301,7 +349,6 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_temperature=0.2,
         requires_knowledge=False,
     ),
-
     # -------------------------------------------------------------------------
     # DOMAIN & CUSTOM
     # -------------------------------------------------------------------------
@@ -322,7 +369,12 @@ _INITIAL_TEMPLATES: list[AssistantTemplate] = [
         default_response_style="balanced",
         default_uncertainty_behavior="clarify",
         default_citation_style="strict",
-        suggested_knowledge=["Team Playbook PDF", "League Official Rulebook", "Training Schedules", "Player Performance Reports"],
+        suggested_knowledge=[
+            "Team Playbook PDF",
+            "League Official Rulebook",
+            "Training Schedules",
+            "Player Performance Reports",
+        ],
         suggested_starter_questions=[
             "Explain the offside rule according to the latest official league handbook.",
             "Suggest 3 warm-up drills designed to improve lateral agility.",

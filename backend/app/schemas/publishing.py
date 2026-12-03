@@ -9,10 +9,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class AssistantPublicationCreate(BaseModel):
     visibility: str = Field(default="PUBLIC", description="PRIVATE, WORKSPACE, or PUBLIC")
-    allowed_domains: list[str] = Field(default_factory=lambda: ["*"], description="Allowed origins for widget embed")
-    custom_greeting: Optional[str] = Field(default=None, description="Initial greeting displayed in public / embed chat")
+    allowed_domains: list[str] = Field(
+        default_factory=lambda: ["*"], description="Allowed origins for widget embed"
+    )
+    custom_greeting: Optional[str] = Field(
+        default=None, description="Initial greeting displayed in public / embed chat"
+    )
     brand_color: str = Field(default="#0284c7", description="Hex brand accent color")
-    published_version_id: Optional[uuid.UUID] = Field(default=None, description="Specific configuration version to lock")
+    published_version_id: Optional[uuid.UUID] = Field(
+        default=None, description="Specific configuration version to lock"
+    )
 
 
 class AssistantPublicationUpdate(BaseModel):
@@ -55,7 +61,9 @@ class PublicAssistantMetadataResponse(BaseModel):
 class APIKeyCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     scopes: list[str] = Field(default_factory=lambda: ["assistant:read", "assistant:chat"])
-    assistant_id: Optional[uuid.UUID] = Field(default=None, description="Optional single assistant restriction")
+    assistant_id: Optional[uuid.UUID] = Field(
+        default=None, description="Optional single assistant restriction"
+    )
     expires_days: Optional[int] = Field(default=None, ge=1, le=365)
 
 
@@ -82,7 +90,9 @@ class APIKeyCreatedResponse(APIKeyResponse):
 
 class PublicChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
-    session_token: Optional[str] = Field(default=None, description="Client session token for continuing dialog")
+    session_token: Optional[str] = Field(
+        default=None, description="Client session token for continuing dialog"
+    )
 
 
 class DeveloperChatRequest(BaseModel):

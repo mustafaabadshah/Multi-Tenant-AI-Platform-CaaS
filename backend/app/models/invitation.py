@@ -40,4 +40,3 @@ class Invitation(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     role: Mapped["Role"] = relationship("Role")
     department: Mapped["Department | None"] = relationship("Department")
     invited_by: Mapped["User | None"] = relationship("User")
-

@@ -34,9 +34,7 @@ async def _accept(client: AsyncClient, token: str, password: str = "NewPassword1
 
 async def _get_invitation(db_session: AsyncSession, email: str) -> Invitation | None:
     stmt = (
-        select(Invitation)
-        .where(Invitation.email == email)
-        .order_by(Invitation.created_at.desc())
+        select(Invitation).where(Invitation.email == email).order_by(Invitation.created_at.desc())
     )
     return (await db_session.execute(stmt)).scalars().first()
 
@@ -181,7 +179,10 @@ async def test_existing_user_invite_requires_acceptance_and_preserves_password(
 
     denied = await client.get(
         "/api/v1/assistants",
-        headers={"Authorization": f"Bearer {token_b}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {token_b}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
     )
     assert denied.status_code == 403
 

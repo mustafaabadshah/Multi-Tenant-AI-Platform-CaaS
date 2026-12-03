@@ -29,7 +29,9 @@ def _split_text(text: str, delimiters: list[str], chunk_size: int, chunk_overlap
             break
 
     splits = text.split(chosen_delim) if chosen_delim else list(text)
-    next_delims = delimiters[delimiters.index(chosen_delim) + 1 :] if chosen_delim in delimiters else []
+    next_delims = (
+        delimiters[delimiters.index(chosen_delim) + 1 :] if chosen_delim in delimiters else []
+    )
 
     chunks: list[str] = []
     current_chunk: list[str] = []
@@ -98,7 +100,9 @@ class RecursiveCharacterChunking(ChunkingStrategy):
             for page in extracted_doc.pages:
                 if not page.text.strip():
                     continue
-                raw_chunks = _split_text(page.text, delimiters, config.chunk_size, config.chunk_overlap)
+                raw_chunks = _split_text(
+                    page.text, delimiters, config.chunk_size, config.chunk_overlap
+                )
                 for raw_text in raw_chunks:
                     clean_text = raw_text.strip()
                     if not clean_text:
@@ -107,7 +111,9 @@ class RecursiveCharacterChunking(ChunkingStrategy):
                         tenant_id=str(context_meta.get("tenant_id")),
                         knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                         document_id=str(context_meta.get("document_id")),
-                        document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                        document_version_id=str(context_meta.get("document_version_id"))
+                        if context_meta.get("document_version_id")
+                        else None,
                         chunk_index=chunk_idx,
                         page_number=page.page_number,
                         source_filename=extracted_doc.source_filename,
@@ -123,7 +129,9 @@ class RecursiveCharacterChunking(ChunkingStrategy):
                     chunk_idx += 1
         else:
             # Chunk full document text
-            raw_chunks = _split_text(extracted_doc.text, delimiters, config.chunk_size, config.chunk_overlap)
+            raw_chunks = _split_text(
+                extracted_doc.text, delimiters, config.chunk_size, config.chunk_overlap
+            )
             for idx, raw_text in enumerate(raw_chunks):
                 clean_text = raw_text.strip()
                 if not clean_text:
@@ -132,7 +140,9 @@ class RecursiveCharacterChunking(ChunkingStrategy):
                     tenant_id=str(context_meta.get("tenant_id")),
                     knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                     document_id=str(context_meta.get("document_id")),
-                    document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                    document_version_id=str(context_meta.get("document_version_id"))
+                    if context_meta.get("document_version_id")
+                    else None,
                     chunk_index=idx,
                     page_number=1,
                     source_filename=extracted_doc.source_filename,

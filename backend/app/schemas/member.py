@@ -43,7 +43,6 @@ class MemberResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-
 class InvitationResponse(BaseModel):
     id: uuid.UUID
     tenant_id: uuid.UUID
@@ -57,4 +56,3 @@ class InvitationResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
-

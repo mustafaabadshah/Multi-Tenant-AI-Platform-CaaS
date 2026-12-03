@@ -30,7 +30,10 @@ def upgrade() -> None:
 
     # 2. Add department and access control columns to knowledge_bases and documents
     op.add_column("knowledge_bases", sa.Column("department_id", sa.Uuid(), nullable=True))
-    op.add_column("knowledge_bases", sa.Column("access_level", sa.String(50), nullable=False, server_default="tenant"))
+    op.add_column(
+        "knowledge_bases",
+        sa.Column("access_level", sa.String(50), nullable=False, server_default="tenant"),
+    )
     if is_postgres:
         op.create_foreign_key(
             "fk_kb_department",
@@ -53,7 +56,10 @@ def upgrade() -> None:
     op.create_index("ix_knowledge_bases_department_id", "knowledge_bases", ["department_id"])
 
     op.add_column("documents", sa.Column("department_id", sa.Uuid(), nullable=True))
-    op.add_column("documents", sa.Column("access_level", sa.String(50), nullable=False, server_default="tenant"))
+    op.add_column(
+        "documents",
+        sa.Column("access_level", sa.String(50), nullable=False, server_default="tenant"),
+    )
     if is_postgres:
         op.create_foreign_key(
             "fk_doc_department",
@@ -83,7 +89,12 @@ def upgrade() -> None:
         sa.Column("retrieval_mode", sa.String(50), nullable=False, server_default="hybrid"),
         sa.Column("vector_store", sa.String(50), nullable=False, server_default="pgvector"),
         sa.Column("embedding_provider", sa.String(50), nullable=False, server_default="omniroute"),
-        sa.Column("embedding_model", sa.String(100), nullable=False, server_default="text-embedding-3-small"),
+        sa.Column(
+            "embedding_model",
+            sa.String(100),
+            nullable=False,
+            server_default="text-embedding-3-small",
+        ),
         sa.Column("embedding_dimensions", sa.Integer(), nullable=False, server_default="1536"),
         sa.Column("similarity_metric", sa.String(20), nullable=False, server_default="cosine"),
         sa.Column("top_k", sa.Integer(), nullable=False, server_default="8"),
@@ -122,7 +133,9 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["chunk_id"], ["document_chunks.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["document_id"], ["documents.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["document_version_id"], ["document_versions.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["document_version_id"], ["document_versions.id"], ondelete="CASCADE"
+        ),
         sa.ForeignKeyConstraint(["knowledge_base_id"], ["knowledge_bases.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),

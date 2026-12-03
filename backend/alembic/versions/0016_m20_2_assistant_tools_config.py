@@ -12,6 +12,7 @@ Introduces:
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0016_m20_2_assistant_tools_config"

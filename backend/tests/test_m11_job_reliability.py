@@ -1,4 +1,4 @@
-﻿"""Milestone 11: durable ingestion job claim, lease, and dispatcher tests.
+"""Milestone 11: durable ingestion job claim, lease, and dispatcher tests.
 
 These tests use a file-backed SQLite database so concurrent async sessions get
 separate connections and exercise the conditional UPDATE claim path. No real

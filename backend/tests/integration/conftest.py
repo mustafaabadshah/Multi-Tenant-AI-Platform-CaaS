@@ -44,6 +44,7 @@ async def is_postgres_online() -> bool:
 @pytest.fixture(scope="session")
 def postgres_available():
     import asyncio
+
     online = asyncio.run(is_postgres_online())
     if not online:
         pytest.skip(
@@ -93,15 +94,19 @@ async def pg_seed_tenants(pg_session: AsyncSession) -> dict:
     role_repo = RoleRepository(pg_session)
     await role_repo.seed_system_roles_and_permissions()
 
-    owner_role = (await pg_session.execute(
-        text("SELECT id FROM roles WHERE name = :name"),
-        {"name": SystemRole.TENANT_OWNER.value},
-    )).scalar_one()
+    owner_role = (
+        await pg_session.execute(
+            text("SELECT id FROM roles WHERE name = :name"),
+            {"name": SystemRole.TENANT_OWNER.value},
+        )
+    ).scalar_one()
 
-    emp_role = (await pg_session.execute(
-        text("SELECT id FROM roles WHERE name = :name"),
-        {"name": SystemRole.EMPLOYEE.value},
-    )).scalar_one()
+    emp_role = (
+        await pg_session.execute(
+            text("SELECT id FROM roles WHERE name = :name"),
+            {"name": SystemRole.EMPLOYEE.value},
+        )
+    ).scalar_one()
 
     # 1. Tenant A
     user_a = User(

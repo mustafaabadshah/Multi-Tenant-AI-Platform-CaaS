@@ -12,7 +12,9 @@ from app.vectorstores.fts_store import PostgresFTSStore
 
 @pytest.mark.postgres_integration
 @pytest.mark.asyncio
-async def test_native_postgresql_fts_query_and_ranking(pg_session: AsyncSession, pg_seed_tenants: dict):
+async def test_native_postgresql_fts_query_and_ranking(
+    pg_session: AsyncSession, pg_seed_tenants: dict
+):
     """Verify native PostgreSQL FTS ranking using ts_rank_cd against real document chunks."""
     tenant_a = pg_seed_tenants["tenant_a"]
     fts_store = PostgresFTSStore(pg_session)
@@ -75,7 +77,9 @@ async def test_native_postgresql_fts_query_and_ranking(pg_session: AsyncSession,
 
 @pytest.mark.postgres_integration
 @pytest.mark.asyncio
-async def test_native_postgresql_fts_sql_injection_safety(pg_session: AsyncSession, pg_seed_tenants: dict):
+async def test_native_postgresql_fts_sql_injection_safety(
+    pg_session: AsyncSession, pg_seed_tenants: dict
+):
     """Verify that malicious user input with SQL injection payloads does not break PostgreSQL FTS."""
     tenant_a = pg_seed_tenants["tenant_a"]
     fts_store = PostgresFTSStore(pg_session)

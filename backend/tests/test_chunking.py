@@ -128,8 +128,14 @@ def test_structured_table_chunking_preserves_headers(test_context):
 def test_structured_slides_chunking(test_context):
     """Test structured chunking preserves slide titles and numbers on slide chunks."""
     pages = [
-        ExtractedPage(page_number=1, text="Introduction slide", metadata={"slide_title": "Slide 1: Intro"}),
-        ExtractedPage(page_number=2, text="Architecture slide", metadata={"slide_title": "Slide 2: Architecture"}),
+        ExtractedPage(
+            page_number=1, text="Introduction slide", metadata={"slide_title": "Slide 1: Intro"}
+        ),
+        ExtractedPage(
+            page_number=2,
+            text="Architecture slide",
+            metadata={"slide_title": "Slide 2: Architecture"},
+        ),
     ]
     doc = ExtractedDocument(
         source_filename="deck.pptx",

@@ -1,4 +1,4 @@
-﻿"""Durable background processing recovery.
+"""Durable background processing recovery.
 
 Ingestion jobs are recovered through the lease-aware queue recovery routine so
 interrupted work is requeued while retries remain and only becomes terminal

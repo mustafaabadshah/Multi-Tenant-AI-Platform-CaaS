@@ -101,12 +101,14 @@ async def run_evaluation():
     all_chunks = []
     for doc in data["documents"]:
         for chunk in doc["chunks"]:
-            all_chunks.append({
-                "id": chunk["id"],
-                "doc_id": doc["id"],
-                "title": doc["title"],
-                "content": chunk["content"],
-            })
+            all_chunks.append(
+                {
+                    "id": chunk["id"],
+                    "doc_id": doc["id"],
+                    "title": doc["title"],
+                    "content": chunk["content"],
+                }
+            )
 
     print(f"Loaded {len(data['documents'])} documents with {len(all_chunks)} chunks.")
     print(f"Loaded {len(data['queries'])} evaluation queries.")
@@ -136,11 +138,20 @@ async def run_evaluation():
     local_chunk_embs = await local_provider.embed_batch(texts, local_cfg)
 
     # Pre-embed map
-    chunk_st_vectors = {all_chunks[i]["id"]: st_chunk_embs.embeddings[i] for i in range(len(all_chunks))}
-    chunk_local_vectors = {all_chunks[i]["id"]: local_chunk_embs.embeddings[i] for i in range(len(all_chunks))}
+    chunk_st_vectors = {
+        all_chunks[i]["id"]: st_chunk_embs.embeddings[i] for i in range(len(all_chunks))
+    }
+    chunk_local_vectors = {
+        all_chunks[i]["id"]: local_chunk_embs.embeddings[i] for i in range(len(all_chunks))
+    }
 
     # Evaluation structures
-    methods = ["Lexical (BM25/FTS)", "Local Feature Baseline", "Semantic (all-MiniLM-L6-v2)", "Hybrid RRF (Lexical+Semantic)"]
+    methods = [
+        "Lexical (BM25/FTS)",
+        "Local Feature Baseline",
+        "Semantic (all-MiniLM-L6-v2)",
+        "Hybrid RRF (Lexical+Semantic)",
+    ]
     method_metrics: dict[str, list[dict[str, float]]] = {m: [] for m in methods}
     method_latencies: dict[str, list[float]] = {m: [] for m in methods}
     no_answer_results: dict[str, list[bool]] = {m: [] for m in methods}
@@ -152,7 +163,9 @@ async def run_evaluation():
 
         # Method 1: Lexical (BM25 / FTS)
         t_start = time.perf_counter()
-        lexical_scores = [(c["id"], bm25_lexical_score(query_text, c["content"])) for c in all_chunks]
+        lexical_scores = [
+            (c["id"], bm25_lexical_score(query_text, c["content"])) for c in all_chunks
+        ]
         lexical_sorted = sorted(lexical_scores, key=lambda x: x[1], reverse=True)
         lexical_ranked = [x[0] for x in lexical_sorted]
         method_latencies["Lexical (BM25/FTS)"].append((time.perf_counter() - t_start) * 1000)
@@ -160,7 +173,10 @@ async def run_evaluation():
         # Method 2: Local Feature Baseline
         t_start = time.perf_counter()
         q_local_emb = await local_provider.embed_text(query_text, local_cfg)
-        local_scores = [(c["id"], cosine_similarity(q_local_emb.vector, chunk_local_vectors[c["id"]])) for c in all_chunks]
+        local_scores = [
+            (c["id"], cosine_similarity(q_local_emb.vector, chunk_local_vectors[c["id"]]))
+            for c in all_chunks
+        ]
         local_sorted = sorted(local_scores, key=lambda x: x[1], reverse=True)
         local_ranked = [x[0] for x in local_sorted]
         method_latencies["Local Feature Baseline"].append((time.perf_counter() - t_start) * 1000)
@@ -168,16 +184,23 @@ async def run_evaluation():
         # Method 3: Semantic (all-MiniLM-L6-v2)
         t_start = time.perf_counter()
         q_st_emb = await st_provider.embed_text(query_text, st_cfg)
-        st_scores = [(c["id"], cosine_similarity(q_st_emb.vector, chunk_st_vectors[c["id"]])) for c in all_chunks]
+        st_scores = [
+            (c["id"], cosine_similarity(q_st_emb.vector, chunk_st_vectors[c["id"]]))
+            for c in all_chunks
+        ]
         st_sorted = sorted(st_scores, key=lambda x: x[1], reverse=True)
         st_ranked = [x[0] for x in st_sorted]
-        method_latencies["Semantic (all-MiniLM-L6-v2)"].append((time.perf_counter() - t_start) * 1000)
+        method_latencies["Semantic (all-MiniLM-L6-v2)"].append(
+            (time.perf_counter() - t_start) * 1000
+        )
 
         # Method 4: Hybrid RRF
         t_start = time.perf_counter()
         hybrid_sorted = rrf_fuse(lexical_ranked, st_ranked, k=60)
         hybrid_ranked = [x[0] for x in hybrid_sorted]
-        method_latencies["Hybrid RRF (Lexical+Semantic)"].append((time.perf_counter() - t_start) * 1000)
+        method_latencies["Hybrid RRF (Lexical+Semantic)"].append(
+            (time.perf_counter() - t_start) * 1000
+        )
 
         # Metrics computation
         all_ranked_by_method = {
@@ -198,11 +221,11 @@ async def run_evaluation():
             for m_name in methods:
                 _, top_score = all_ranked_by_method[m_name]
                 if m_name == "Lexical (BM25/FTS)":
-                    no_answer_detected = (top_score < 0.1)
+                    no_answer_detected = top_score < 0.1
                 elif m_name == "Semantic (all-MiniLM-L6-v2)":
-                    no_answer_detected = (top_score < 0.40)
+                    no_answer_detected = top_score < 0.40
                 else:
-                    no_answer_detected = (top_score < 0.30)
+                    no_answer_detected = top_score < 0.30
                 no_answer_results[m_name].append(no_answer_detected)
 
     # Aggregate metrics
@@ -228,7 +251,20 @@ async def run_evaluation():
     for m_name in methods:
         metric_list = method_metrics[m_name]
         avg_m: dict[str, float] = {}
-        for key in ["hit_rate@1", "hit_rate@3", "hit_rate@5", "recall@1", "recall@3", "recall@5", "precision@1", "precision@3", "precision@5", "mrr", "ndcg@3", "ndcg@5"]:
+        for key in [
+            "hit_rate@1",
+            "hit_rate@3",
+            "hit_rate@5",
+            "recall@1",
+            "recall@3",
+            "recall@5",
+            "precision@1",
+            "precision@3",
+            "precision@5",
+            "mrr",
+            "ndcg@3",
+            "ndcg@5",
+        ]:
             vals = [m[key] for m in metric_list if key in m]
             avg_m[key] = round(sum(vals) / len(vals), 4) if vals else 0.0
 
@@ -247,9 +283,15 @@ async def run_evaluation():
         }
 
         print(f"\n--- {m_name} ---")
-        print(f"  Recall@1: {avg_m['recall@1']:.2%} | Recall@3: {avg_m['recall@3']:.2%} | Recall@5: {avg_m['recall@5']:.2%}")
-        print(f"  HitRate@1: {avg_m['hit_rate@1']:.2%} | HitRate@3: {avg_m['hit_rate@3']:.2%} | HitRate@5: {avg_m['hit_rate@5']:.2%}")
-        print(f"  MRR: {avg_m['mrr']:.4f} | nDCG@3: {avg_m['ndcg@3']:.4f} | nDCG@5: {avg_m['ndcg@5']:.4f}")
+        print(
+            f"  Recall@1: {avg_m['recall@1']:.2%} | Recall@3: {avg_m['recall@3']:.2%} | Recall@5: {avg_m['recall@5']:.2%}"
+        )
+        print(
+            f"  HitRate@1: {avg_m['hit_rate@1']:.2%} | HitRate@3: {avg_m['hit_rate@3']:.2%} | HitRate@5: {avg_m['hit_rate@5']:.2%}"
+        )
+        print(
+            f"  MRR: {avg_m['mrr']:.4f} | nDCG@3: {avg_m['ndcg@3']:.4f} | nDCG@5: {avg_m['ndcg@5']:.4f}"
+        )
         print(f"  Latency Avg: {avg_lat:.2f}ms | Latency P95: {p95_lat:.2f}ms")
         print(f"  No-Answer Rejection Accuracy: {na_acc:.2%}")
 

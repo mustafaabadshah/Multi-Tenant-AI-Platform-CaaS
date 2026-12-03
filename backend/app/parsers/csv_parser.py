@@ -39,7 +39,9 @@ class CSVParser(DocumentParser):
         sample = content[:512].decode("utf-8", errors="ignore")
         return ("," in sample or "\t" in sample) and "<html" not in sample.lower()
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
 

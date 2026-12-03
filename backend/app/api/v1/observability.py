@@ -306,12 +306,9 @@ async def purge_expired_traces(
     policy = await svc.get_policy()
 
     cutoff_date = datetime.now(UTC) - timedelta(days=policy.retention_days)
-    del_stmt = (
-        delete(RequestTrace)
-        .where(
-            RequestTrace.tenant_id == tenant_ctx.tenant.id,
-            RequestTrace.created_at < cutoff_date,
-        )
+    del_stmt = delete(RequestTrace).where(
+        RequestTrace.tenant_id == tenant_ctx.tenant.id,
+        RequestTrace.created_at < cutoff_date,
     )
     result = await db.execute(del_stmt)
     await db.commit()

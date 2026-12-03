@@ -88,7 +88,9 @@ class RetrievalAuthorizer:
         for c in candidates:
             doc = doc_map.get(c.document_id)
             if not doc:
-                logger.warning(f"Candidate {c.chunk_id} rejected: document {c.document_id} not found in tenant {self.tenant_id}")
+                logger.warning(
+                    f"Candidate {c.chunk_id} rejected: document {c.document_id} not found in tenant {self.tenant_id}"
+                )
                 continue
 
             # 1. Filter out deleted documents

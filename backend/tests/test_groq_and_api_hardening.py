@@ -23,6 +23,7 @@ from app.llm.providers.openai_provider import OpenAICompatibleLLMProvider
 # OBJECTIVE A — GROQ MODEL RESOLUTION AND DEFECT CORRECTION TESTS
 # ==============================================================================
 
+
 def test_groq_model_explicitly_configured():
     """Explicitly configured Groq model is strictly preserved and not changed."""
     provider = GroqLLMProvider()

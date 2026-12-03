@@ -63,9 +63,7 @@ def test_embed_page_uses_backend_api_client_without_localhost():
 
 
 @pytest.mark.asyncio
-async def test_embed_loader_uses_configured_frontend_origin(
-    client: AsyncClient, monkeypatch
-):
+async def test_embed_loader_uses_configured_frontend_origin(client: AsyncClient, monkeypatch):
     monkeypatch.setattr(settings, "PUBLIC_PUBLISHING_ENABLED", True)
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://chat.example.com/")
@@ -82,9 +80,7 @@ async def test_embed_loader_uses_configured_frontend_origin(
 
 
 @pytest.mark.asyncio
-async def test_embed_loader_is_inert_when_publishing_disabled(
-    client: AsyncClient, monkeypatch
-):
+async def test_embed_loader_is_inert_when_publishing_disabled(client: AsyncClient, monkeypatch):
     monkeypatch.setattr(settings, "PUBLIC_PUBLISHING_ENABLED", False)
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://chat.example.com")
@@ -99,9 +95,7 @@ async def test_embed_loader_is_inert_when_publishing_disabled(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "frontend_url", ["", "   ", "not-a-url", "ftp://chat.example.com"]
-)
+@pytest.mark.parametrize("frontend_url", ["", "   ", "not-a-url", "ftp://chat.example.com"])
 async def test_embed_loader_is_inert_for_missing_or_invalid_frontend_url(
     client: AsyncClient, monkeypatch, frontend_url: str
 ):

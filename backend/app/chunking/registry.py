@@ -25,7 +25,9 @@ class ChunkingStrategyRegistry:
         key = name.lower()
         if key not in self._strategies:
             available = ", ".join(self._strategies.keys())
-            raise ValueError(f"Unknown chunking strategy '{name}'. Available strategies: {available}")
+            raise ValueError(
+                f"Unknown chunking strategy '{name}'. Available strategies: {available}"
+            )
         return self._strategies[key]
 
     def list_strategies(self) -> list[str]:

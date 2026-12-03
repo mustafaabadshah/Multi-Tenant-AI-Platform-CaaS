@@ -55,6 +55,7 @@ class SentenceTransformerProvider(EmbeddingProvider):
         # 1. Try fastembed (ONNX runtime CPU-optimized engine)
         try:
             from fastembed import TextEmbedding
+
             # Normalize model name for fastembed
             fe_name = model_name
             if fe_name == "all-MiniLM-L6-v2":
@@ -72,6 +73,7 @@ class SentenceTransformerProvider(EmbeddingProvider):
         # 2. Try sentence_transformers fallback
         try:
             from sentence_transformers import SentenceTransformer
+
             logger.info(f"Loading sentence_transformers model '{model_name}' on CPU")
             model = SentenceTransformer(model_name, device="cpu", cache_folder=self._cache_dir)
             self._models[model_name] = ("sentence_transformers", model)

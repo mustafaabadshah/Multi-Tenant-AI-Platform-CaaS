@@ -41,7 +41,6 @@ class EmbeddingProviderRegistry:
         mock_provider = MockEmbeddingProvider()
         self.register_provider(mock_provider)
 
-
     def register_provider(self, provider: EmbeddingProvider):
         name = provider.provider_name.lower()
         self._providers[name] = provider
@@ -53,19 +52,23 @@ class EmbeddingProviderRegistry:
             # Fall back to omniroute or mock
             if "mock" in self._providers:
                 return self._providers["mock"]
-            raise KeyError(f"Embedding provider '{key}' is not registered. Available: {list(self._providers.keys())}")
+            raise KeyError(
+                f"Embedding provider '{key}' is not registered. Available: {list(self._providers.keys())}"
+            )
         return self._providers[key]
 
     def list_providers(self) -> list[dict[str, Any]]:
         """Return provider descriptors without secrets."""
         results = []
         for name, p in self._providers.items():
-            results.append({
-                "name": p.provider_name,
-                "default_model": p.default_model,
-                "supported_models": p.supported_models,
-                "default_dimensions": p.get_dimensions(p.default_model),
-            })
+            results.append(
+                {
+                    "name": p.provider_name,
+                    "default_model": p.default_model,
+                    "supported_models": p.supported_models,
+                    "default_dimensions": p.get_dimensions(p.default_model),
+                }
+            )
         return results
 
 

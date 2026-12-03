@@ -82,7 +82,6 @@ def create_access_token(
     return encoded_jwt
 
 
-
 def create_refresh_token(
     subject: str,
     expires_delta: timedelta | None = None,
@@ -117,4 +116,3 @@ def decode_token(token: str) -> dict[str, Any] | None:
         return payload
     except jwt.PyJWTError:
         return None
-

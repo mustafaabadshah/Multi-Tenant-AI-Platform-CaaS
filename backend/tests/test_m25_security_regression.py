@@ -1,6 +1,7 @@
 """Tests for M25 Security, Cross-Tenant Isolation, and Abuse Prevention in Multimodal Subsystems."""
 
 import uuid
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -21,25 +22,55 @@ from app.models.user import User
 async def security_fixture(db_session: AsyncSession):
     # Tenant Alpha
     t_a = Tenant(id=uuid.uuid4(), name="Alpha Corp", slug=f"alpha-{uuid.uuid4().hex[:6]}")
-    u_a = User(id=uuid.uuid4(), email=f"alice_{uuid.uuid4().hex[:6]}@alpha.com", hashed_password="pw", full_name="Alice Alpha")
+    u_a = User(
+        id=uuid.uuid4(),
+        email=f"alice_{uuid.uuid4().hex[:6]}@alpha.com",
+        hashed_password="pw",
+        full_name="Alice Alpha",
+    )
     db_session.add_all([t_a, u_a])
     await db_session.flush()
 
-    admin_role = (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value))).scalars().first()
-    db_session.add(TenantMembership(id=uuid.uuid4(), tenant_id=t_a.id, user_id=u_a.id, role_id=admin_role.id))
+    admin_role = (
+        (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value)))
+        .scalars()
+        .first()
+    )
+    db_session.add(
+        TenantMembership(id=uuid.uuid4(), tenant_id=t_a.id, user_id=u_a.id, role_id=admin_role.id)
+    )
 
-    asst_a = Assistant(id=uuid.uuid4(), tenant_id=t_a.id, name="Alpha Bot", slug=f"abot-{uuid.uuid4().hex[:6]}", llm_provider="mock")
-    conv_a = Conversation(id=uuid.uuid4(), tenant_id=t_a.id, user_id=u_a.id, assistant_id=asst_a.id, title="Alpha Thread")
+    asst_a = Assistant(
+        id=uuid.uuid4(),
+        tenant_id=t_a.id,
+        name="Alpha Bot",
+        slug=f"abot-{uuid.uuid4().hex[:6]}",
+        llm_provider="mock",
+    )
+    conv_a = Conversation(
+        id=uuid.uuid4(),
+        tenant_id=t_a.id,
+        user_id=u_a.id,
+        assistant_id=asst_a.id,
+        title="Alpha Thread",
+    )
     kb_a = KnowledgeBase(id=uuid.uuid4(), tenant_id=t_a.id, name="Alpha KB", status="ACTIVE")
     db_session.add_all([asst_a, conv_a, kb_a])
 
     # Tenant Beta
     t_b = Tenant(id=uuid.uuid4(), name="Beta Corp", slug=f"beta-{uuid.uuid4().hex[:6]}")
-    u_b = User(id=uuid.uuid4(), email=f"bob_{uuid.uuid4().hex[:6]}@beta.com", hashed_password="pw", full_name="Bob Beta")
+    u_b = User(
+        id=uuid.uuid4(),
+        email=f"bob_{uuid.uuid4().hex[:6]}@beta.com",
+        hashed_password="pw",
+        full_name="Bob Beta",
+    )
     db_session.add_all([t_b, u_b])
     await db_session.flush()
 
-    db_session.add(TenantMembership(id=uuid.uuid4(), tenant_id=t_b.id, user_id=u_b.id, role_id=admin_role.id))
+    db_session.add(
+        TenantMembership(id=uuid.uuid4(), tenant_id=t_b.id, user_id=u_b.id, role_id=admin_role.id)
+    )
     kb_b = KnowledgeBase(id=uuid.uuid4(), tenant_id=t_b.id, name="Beta KB", status="ACTIVE")
     db_session.add(kb_b)
 
@@ -64,12 +95,22 @@ async def security_fixture(db_session: AsyncSession):
 @pytest.mark.asyncio
 async def test_unauthorized_cross_tenant_promotion_rejected(client: AsyncClient, security_fixture):
     data = security_fixture
-    headers_a = {"Authorization": f"Bearer {data['token_a']}", "X-Tenant-ID": str(data["tenant_a"].id)}
-    headers_b = {"Authorization": f"Bearer {data['token_b']}", "X-Tenant-ID": str(data["tenant_b"].id)}
+    headers_a = {
+        "Authorization": f"Bearer {data['token_a']}",
+        "X-Tenant-ID": str(data["tenant_a"].id),
+    }
+    headers_b = {
+        "Authorization": f"Bearer {data['token_b']}",
+        "X-Tenant-ID": str(data["tenant_b"].id),
+    }
 
     # Upload attachment in Tenant Alpha
-    files = {"file": ("alpha_report.txt", b"Alpha internal proprietary quarterly metrics.", "text/plain")}
-    up_resp = await client.post(f"/api/v1/conversations/{data['conv_a'].id}/attachments", headers=headers_a, files=files)
+    files = {
+        "file": ("alpha_report.txt", b"Alpha internal proprietary quarterly metrics.", "text/plain")
+    }
+    up_resp = await client.post(
+        f"/api/v1/conversations/{data['conv_a'].id}/attachments", headers=headers_a, files=files
+    )
     assert up_resp.status_code == 201
     att_id = up_resp.json()["id"]
 
@@ -93,12 +134,20 @@ async def test_unauthorized_cross_tenant_promotion_rejected(client: AsyncClient,
 @pytest.mark.asyncio
 async def test_cross_tenant_attachment_deletion_denied(client: AsyncClient, security_fixture):
     data = security_fixture
-    headers_a = {"Authorization": f"Bearer {data['token_a']}", "X-Tenant-ID": str(data["tenant_a"].id)}
-    headers_b = {"Authorization": f"Bearer {data['token_b']}", "X-Tenant-ID": str(data["tenant_b"].id)}
+    headers_a = {
+        "Authorization": f"Bearer {data['token_a']}",
+        "X-Tenant-ID": str(data["tenant_a"].id),
+    }
+    headers_b = {
+        "Authorization": f"Bearer {data['token_b']}",
+        "X-Tenant-ID": str(data["tenant_b"].id),
+    }
 
     # Upload attachment in Alpha
     files = {"file": ("alpha_doc.txt", b"Alpha doc content.", "text/plain")}
-    up_resp = await client.post(f"/api/v1/conversations/{data['conv_a'].id}/attachments", headers=headers_a, files=files)
+    up_resp = await client.post(
+        f"/api/v1/conversations/{data['conv_a'].id}/attachments", headers=headers_a, files=files
+    )
     assert up_resp.status_code == 201
     att_id = up_resp.json()["id"]
 
@@ -110,14 +159,19 @@ async def test_cross_tenant_attachment_deletion_denied(client: AsyncClient, secu
     assert del_resp.status_code in (403, 404)
 
     # Verify attachment still exists in Alpha
-    get_resp = await client.get(f"/api/v1/conversations/{data['conv_a'].id}/attachments/{att_id}", headers=headers_a)
+    get_resp = await client.get(
+        f"/api/v1/conversations/{data['conv_a'].id}/attachments/{att_id}", headers=headers_a
+    )
     assert get_resp.status_code == 200
 
 
 @pytest.mark.asyncio
 async def test_oversized_audio_upload_rejected(client: AsyncClient, security_fixture):
     data = security_fixture
-    headers = {"Authorization": f"Bearer {data['token_a']}", "X-Tenant-ID": str(data["tenant_a"].id)}
+    headers = {
+        "Authorization": f"Bearer {data['token_a']}",
+        "X-Tenant-ID": str(data["tenant_a"].id),
+    }
 
     # 16 MB payload (exceeds 15 MB limit)
     large_audio = b"\x00" * (16 * 1024 * 1024)

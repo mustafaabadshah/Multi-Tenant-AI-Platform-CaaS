@@ -46,7 +46,9 @@ class RequestTrace(Base, UUIDPrimaryKeyMixin, TenantScopedMixin):
         nullable=True,
         index=True,
     )
-    traffic_type: Mapped[str] = mapped_column(String(50), default="internal", nullable=False, index=True)
+    traffic_type: Mapped[str] = mapped_column(
+        String(50), default="internal", nullable=False, index=True
+    )
     status: Mapped[str] = mapped_column(String(20), default="RUNNING", nullable=False, index=True)
     error_category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

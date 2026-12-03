@@ -212,7 +212,9 @@ async def test_get_size_raises_not_found_and_unavailable():
         with pytest.raises(StorageNotFoundError):
             await _provider().get_size("tenant-1", "docs/a.txt")
 
-    client = _head_client(side_effect=EndpointConnectionError(endpoint_url="http://storage.invalid"))
+    client = _head_client(
+        side_effect=EndpointConnectionError(endpoint_url="http://storage.invalid")
+    )
     with _fake_aioboto3(client):
         with pytest.raises(StorageUnavailableError):
             await _provider().get_size("tenant-1", "docs/a.txt")
@@ -295,8 +297,7 @@ class _FakeStorage(StorageProvider):
         return sorted(
             key
             for key in self.keys
-            if key.startswith(tenant_prefix)
-            and (not prefix or key.startswith(prefix))
+            if key.startswith(tenant_prefix) and (not prefix or key.startswith(prefix))
         )
 
 
@@ -385,9 +386,7 @@ async def test_dry_run_with_unavailable_storage_reports_incomplete_without_mutat
     storage = state["storage"]
     storage.default_exists_error = StorageUnavailableError("head failed")
 
-    report = await reconcile_storage(
-        db_session, storage, tenant_id=state["tenant"].id
-    )
+    report = await reconcile_storage(db_session, storage, tenant_id=state["tenant"].id)
 
     assert report["dry_run"] is True
     assert report["inventory_complete"] is False

@@ -14,6 +14,7 @@ Covers:
 import io
 import re
 import uuid
+
 import docx
 import pymupdf as fitz
 import pytest
@@ -21,11 +22,14 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.assistant_runtime.context import sanitize_untrusted_content
 from app.core.constants import SystemRole
 from app.core.security import create_access_token
 from app.models.assistant import Assistant
-from app.models.conversation import Conversation, ConversationAttachment, ConversationAttachmentChunk
-from app.models.knowledge import KnowledgeBase, Document
+from app.models.conversation import (
+    Conversation,
+)
+from app.models.knowledge import Document, KnowledgeBase
 from app.models.membership import TenantMembership
 from app.models.role import Role
 from app.models.tenant import Tenant
@@ -33,7 +37,6 @@ from app.models.user import User
 from app.parsers.docx import DOCXParser
 from app.parsers.pdf import PDFParser
 from app.services.conversation_attachment_service import ConversationAttachmentService
-from app.assistant_runtime.context import sanitize_untrusted_content
 
 
 def create_synthetic_multipage_pdf() -> bytes:
@@ -95,16 +98,38 @@ def clean_text_for_speech_py(raw_text: str) -> str:
 async def setup_m26_environment(db_session: AsyncSession):
     # Tenant Alpha
     tenant_a = Tenant(id=uuid.uuid4(), name="Alpha Corp", slug=f"alpha-{uuid.uuid4().hex[:6]}")
-    user_a = User(id=uuid.uuid4(), email=f"alice_{uuid.uuid4().hex[:6]}@alpha.com", hashed_password="pw", full_name="Alice Alpha")
-    user_a_member = User(id=uuid.uuid4(), email=f"bob_{uuid.uuid4().hex[:6]}@alpha.com", hashed_password="pw", full_name="Bob Alpha")
+    user_a = User(
+        id=uuid.uuid4(),
+        email=f"alice_{uuid.uuid4().hex[:6]}@alpha.com",
+        hashed_password="pw",
+        full_name="Alice Alpha",
+    )
+    user_a_member = User(
+        id=uuid.uuid4(),
+        email=f"bob_{uuid.uuid4().hex[:6]}@alpha.com",
+        hashed_password="pw",
+        full_name="Bob Alpha",
+    )
     db_session.add_all([tenant_a, user_a, user_a_member])
     await db_session.flush()
 
-    admin_role = (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value))).scalars().first()
-    member_role = (await db_session.execute(select(Role).where(Role.name == SystemRole.EMPLOYEE.value))).scalars().first()
+    admin_role = (
+        (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value)))
+        .scalars()
+        .first()
+    )
+    member_role = (
+        (await db_session.execute(select(Role).where(Role.name == SystemRole.EMPLOYEE.value)))
+        .scalars()
+        .first()
+    )
 
-    mem_a_admin = TenantMembership(id=uuid.uuid4(), tenant_id=tenant_a.id, user_id=user_a.id, role_id=admin_role.id)
-    mem_a_member = TenantMembership(id=uuid.uuid4(), tenant_id=tenant_a.id, user_id=user_a_member.id, role_id=member_role.id)
+    mem_a_admin = TenantMembership(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, user_id=user_a.id, role_id=admin_role.id
+    )
+    mem_a_member = TenantMembership(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, user_id=user_a_member.id, role_id=member_role.id
+    )
     db_session.add_all([mem_a_admin, mem_a_member])
 
     asst_a = Assistant(
@@ -115,24 +140,45 @@ async def setup_m26_environment(db_session: AsyncSession):
         system_prompt="You are Apollo Assistant.",
         llm_provider="mock",
     )
-    conv_a = Conversation(id=uuid.uuid4(), tenant_id=tenant_a.id, user_id=user_a.id, assistant_id=asst_a.id, title="Apollo Research")
-    kb_a = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Apollo Knowledge Base", status="ACTIVE")
+    conv_a = Conversation(
+        id=uuid.uuid4(),
+        tenant_id=tenant_a.id,
+        user_id=user_a.id,
+        assistant_id=asst_a.id,
+        title="Apollo Research",
+    )
+    kb_a = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Apollo Knowledge Base", status="ACTIVE"
+    )
     db_session.add_all([asst_a, conv_a, kb_a])
 
     # Tenant Beta
     tenant_b = Tenant(id=uuid.uuid4(), name="Beta Corp", slug=f"beta-{uuid.uuid4().hex[:6]}")
-    user_b = User(id=uuid.uuid4(), email=f"carol_{uuid.uuid4().hex[:6]}@beta.com", hashed_password="pw", full_name="Carol Beta")
+    user_b = User(
+        id=uuid.uuid4(),
+        email=f"carol_{uuid.uuid4().hex[:6]}@beta.com",
+        hashed_password="pw",
+        full_name="Carol Beta",
+    )
     db_session.add_all([tenant_b, user_b])
     await db_session.flush()
 
-    mem_b_admin = TenantMembership(id=uuid.uuid4(), tenant_id=tenant_b.id, user_id=user_b.id, role_id=admin_role.id)
+    mem_b_admin = TenantMembership(
+        id=uuid.uuid4(), tenant_id=tenant_b.id, user_id=user_b.id, role_id=admin_role.id
+    )
     db_session.add(mem_b_admin)
 
     await db_session.commit()
 
-    token_a_admin = create_access_token(str(user_a.id), {"email": user_a.email, "tenant_id": str(tenant_a.id)})
-    token_a_member = create_access_token(str(user_a_member.id), {"email": user_a_member.email, "tenant_id": str(tenant_a.id)})
-    token_b_admin = create_access_token(str(user_b.id), {"email": user_b.email, "tenant_id": str(tenant_b.id)})
+    token_a_admin = create_access_token(
+        str(user_a.id), {"email": user_a.email, "tenant_id": str(tenant_a.id)}
+    )
+    token_a_member = create_access_token(
+        str(user_a_member.id), {"email": user_a_member.email, "tenant_id": str(tenant_a.id)}
+    )
+    token_b_admin = create_access_token(
+        str(user_b.id), {"email": user_b.email, "tenant_id": str(tenant_b.id)}
+    )
 
     return {
         "tenant_a": tenant_a,
@@ -151,6 +197,7 @@ async def setup_m26_environment(db_session: AsyncSession):
 # ==============================================================================
 # M26.1: Document Parsing, Multi-Page Citations & Grounding
 # ==============================================================================
+
 
 @pytest.mark.asyncio
 async def test_multipage_pdf_parsing_and_page_indexing():
@@ -178,7 +225,9 @@ async def test_docx_parsing_and_section_extraction():
 
 
 @pytest.mark.asyncio
-async def test_multipage_attachment_search_and_page_routing(db_session: AsyncSession, setup_m26_environment):
+async def test_multipage_attachment_search_and_page_routing(
+    db_session: AsyncSession, setup_m26_environment
+):
     """Verify that search queries route to the exact page chunk containing the relevant facts."""
     env = setup_m26_environment
     svc = ConversationAttachmentService(db_session, env["tenant_a"].id)
@@ -195,19 +244,25 @@ async def test_multipage_attachment_search_and_page_routing(db_session: AsyncSes
     assert att.total_pages == 3
 
     # Query 1: Beginning fact (Page 1)
-    res_p1 = await svc.search_attachment_chunks(env["conv_a"].id, "headquarters in Chicago", top_k=2)
+    res_p1 = await svc.search_attachment_chunks(
+        env["conv_a"].id, "headquarters in Chicago", top_k=2
+    )
     assert len(res_p1) >= 1
     assert res_p1[0].page_number == 1
     assert "Chicago" in res_p1[0].content
 
     # Query 2: Middle fact (Page 2)
-    res_p2 = await svc.search_attachment_chunks(env["conv_a"].id, "secondary testing facility Seattle", top_k=2)
+    res_p2 = await svc.search_attachment_chunks(
+        env["conv_a"].id, "secondary testing facility Seattle", top_k=2
+    )
     assert len(res_p2) >= 1
     assert res_p2[0].page_number == 2
     assert "Seattle" in res_p2[0].content
 
     # Query 3: End fact (Page 3)
-    res_p3 = await svc.search_attachment_chunks(env["conv_a"].id, "warranty duration Apollo units", top_k=2)
+    res_p3 = await svc.search_attachment_chunks(
+        env["conv_a"].id, "warranty duration Apollo units", top_k=2
+    )
     assert len(res_p3) >= 1
     assert res_p3[0].page_number == 3
     assert "36 months" in res_p3[0].content
@@ -237,7 +292,9 @@ async def test_conflicting_documents_retrieval(db_session: AsyncSession, setup_m
     assert att_a.status == "READY"
     assert att_b.status == "READY"
 
-    results = await svc.search_attachment_chunks(env["conv_a"].id, "Apollo public release date", top_k=5)
+    results = await svc.search_attachment_chunks(
+        env["conv_a"].id, "Apollo public release date", top_k=5
+    )
     filenames = {r.document_title for r in results}
     assert "schedule_a.txt" in filenames
     assert "schedule_b.txt" in filenames
@@ -246,6 +303,7 @@ async def test_conflicting_documents_retrieval(db_session: AsyncSession, setup_m
 # ==============================================================================
 # M26.1 Phase D & E: Lifecycle, Retention & Promotion Durability
 # ==============================================================================
+
 
 @pytest.mark.asyncio
 async def test_duplicate_promotion_is_rejected(db_session: AsyncSession, setup_m26_environment):
@@ -280,7 +338,9 @@ async def test_duplicate_promotion_is_rejected(db_session: AsyncSession, setup_m
 
 
 @pytest.mark.asyncio
-async def test_promoted_document_survives_attachment_deletion(db_session: AsyncSession, setup_m26_environment):
+async def test_promoted_document_survives_attachment_deletion(
+    db_session: AsyncSession, setup_m26_environment
+):
     """Verify deleting a promoted chat attachment preserves the physical storage file for the KB document."""
     env = setup_m26_environment
     svc = ConversationAttachmentService(db_session, env["tenant_a"].id)
@@ -312,7 +372,9 @@ async def test_promoted_document_survives_attachment_deletion(db_session: AsyncS
     assert deleted_att is None
 
     # But Knowledge Base Document still exists and its storage file was PRESERVED!
-    kb_doc = (await db_session.execute(select(Document).where(Document.id == promoted_doc_id))).scalar_one_or_none()
+    kb_doc = (
+        await db_session.execute(select(Document).where(Document.id == promoted_doc_id))
+    ).scalar_one_or_none()
     assert kb_doc is not None
     assert kb_doc.status == "READY"
 
@@ -322,11 +384,16 @@ async def test_promoted_document_survives_attachment_deletion(db_session: AsyncS
 
 
 @pytest.mark.asyncio
-async def test_attachment_survives_kb_document_deletion(client: AsyncClient, db_session: AsyncSession, setup_m26_environment):
+async def test_attachment_survives_kb_document_deletion(
+    client: AsyncClient, db_session: AsyncSession, setup_m26_environment
+):
     """Verify deleting a promoted KB document preserves the physical storage file for the active chat attachment."""
     env = setup_m26_environment
     svc = ConversationAttachmentService(db_session, env["tenant_a"].id)
-    headers = {"Authorization": f"Bearer {env['token_a_admin']}", "X-Tenant-ID": str(env["tenant_a"].id)}
+    headers = {
+        "Authorization": f"Bearer {env['token_a_admin']}",
+        "X-Tenant-ID": str(env["tenant_a"].id),
+    }
 
     att = await svc.upload_attachment(
         conversation_id=env["conv_a"].id,
@@ -351,7 +418,9 @@ async def test_attachment_survives_kb_document_deletion(client: AsyncClient, db_
     assert del_doc_resp.status_code == 204
 
     # KB document is deleted
-    kb_doc = (await db_session.execute(select(Document).where(Document.id == promoted_doc_id))).scalar_one_or_none()
+    kb_doc = (
+        await db_session.execute(select(Document).where(Document.id == promoted_doc_id))
+    ).scalar_one_or_none()
     assert kb_doc is None
 
     # But Chat Attachment still exists and its storage file was PRESERVED!
@@ -362,7 +431,9 @@ async def test_attachment_survives_kb_document_deletion(client: AsyncClient, db_
     assert b"Symmetrical Preservation Manual" in stored_bytes
 
     # Now delete the chat attachment -> storage file should finally be removed
-    del_att_resp = await client.delete(f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers)
+    del_att_resp = await client.delete(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers
+    )
     assert del_att_resp.status_code == 204
 
     # Physical file is now gone
@@ -370,12 +441,16 @@ async def test_attachment_survives_kb_document_deletion(client: AsyncClient, db_
         await svc.storage.get(str(env["tenant_a"].id), file_path)
 
 
-
 @pytest.mark.asyncio
-async def test_soft_deleted_conversation_rejects_attachment_operations(client: AsyncClient, setup_m26_environment):
+async def test_soft_deleted_conversation_rejects_attachment_operations(
+    client: AsyncClient, setup_m26_environment
+):
     """Verify that a soft-deleted conversation blocks attachment uploads, lists, and downloads."""
     env = setup_m26_environment
-    headers = {"Authorization": f"Bearer {env['token_a_admin']}", "X-Tenant-ID": str(env["tenant_a"].id)}
+    headers = {
+        "Authorization": f"Bearer {env['token_a_admin']}",
+        "X-Tenant-ID": str(env["tenant_a"].id),
+    }
 
     # Soft-delete the conversation
     del_resp = await client.delete(f"/api/v1/conversations/{env['conv_a'].id}", headers=headers)
@@ -383,17 +458,22 @@ async def test_soft_deleted_conversation_rejects_attachment_operations(client: A
 
     # Try uploading attachment to deleted conversation -> 404
     files = {"file": ("test.txt", b"Should fail", "text/plain")}
-    up_resp = await client.post(f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers, files=files)
+    up_resp = await client.post(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers, files=files
+    )
     assert up_resp.status_code == 404
 
     # Try listing attachments -> 404
-    list_resp = await client.get(f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers)
+    list_resp = await client.get(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers
+    )
     assert list_resp.status_code == 404
 
 
 # ==============================================================================
 # M26.2 & M26.3: Voice Sanitization, Prompt Injection & Multi-Tenant Security
 # ==============================================================================
+
 
 def test_clean_text_for_speech_sanitization():
     """Verify that speech synthesis text cleaner strips code, markdown, and citations."""
@@ -433,23 +513,37 @@ def test_sanitize_untrusted_content_prompt_injection():
 async def test_cross_tenant_attachment_access_denied(client: AsyncClient, setup_m26_environment):
     """Verify Tenant B cannot view or download Tenant A's conversation attachments."""
     env = setup_m26_environment
-    headers_a = {"Authorization": f"Bearer {env['token_a_admin']}", "X-Tenant-ID": str(env["tenant_a"].id)}
-    headers_b = {"Authorization": f"Bearer {env['token_b_admin']}", "X-Tenant-ID": str(env["tenant_b"].id)}
+    headers_a = {
+        "Authorization": f"Bearer {env['token_a_admin']}",
+        "X-Tenant-ID": str(env["tenant_a"].id),
+    }
+    headers_b = {
+        "Authorization": f"Bearer {env['token_b_admin']}",
+        "X-Tenant-ID": str(env["tenant_b"].id),
+    }
 
     # Upload to Tenant A
     files = {"file": ("private_alpha.txt", b"Confidential Alpha Plan", "text/plain")}
-    resp = await client.post(f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers_a, files=files)
+    resp = await client.post(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments", headers=headers_a, files=files
+    )
     assert resp.status_code == 201
     att_id = resp.json()["id"]
 
     # Tenant B tries to get attachment
-    get_resp = await client.get(f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers_b)
+    get_resp = await client.get(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers_b
+    )
     assert get_resp.status_code == 404
 
     # Tenant B tries to download attachment
-    down_resp = await client.get(f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}/download", headers=headers_b)
+    down_resp = await client.get(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}/download", headers=headers_b
+    )
     assert down_resp.status_code == 404
 
     # Tenant B tries to delete attachment
-    del_resp = await client.delete(f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers_b)
+    del_resp = await client.delete(
+        f"/api/v1/conversations/{env['conv_a'].id}/attachments/{att_id}", headers=headers_b
+    )
     assert del_resp.status_code == 404

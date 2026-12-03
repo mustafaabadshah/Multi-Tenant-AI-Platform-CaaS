@@ -4,25 +4,20 @@ Provider Rate-Limit Recovery, Gemini Model Compatibility, Token Budgeting, and C
 
 import json
 import uuid
-import pytest
-import httpx
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.assistant_runtime.context import (
     build_rag_context,
     estimate_tokens,
-    sanitize_untrusted_content,
 )
 from app.assistant_runtime.runtime import format_user_facing_error
 from app.llm import LLMConfig
 from app.llm.base import (
-    LLMAuthenticationError,
-    LLMConnectionError,
     LLMMessage,
     LLMModelUnavailableError,
     LLMRateLimitError,
-    LLMResponse,
-    LLMStreamChunk,
 )
 from app.llm.capabilities import get_model_capability_registry
 from app.llm.providers.gemini_provider import GeminiLLMProvider
@@ -35,10 +30,10 @@ from app.services.research.academic_search import (
 )
 from app.vectorstores.base import VectorSearchResult
 
-
 # =============================================================================
 # 1. TOKEN ESTIMATOR & BUDGET ENFORCEMENT
 # =============================================================================
+
 
 def test_token_estimator_conservative():
     """Conservative estimator accounts for ~3.3 chars per token."""
@@ -111,6 +106,7 @@ def test_no_solar_irradiance_prompt_leakage_in_unrelated_queries():
 # =============================================================================
 # 2. GROQ PROVIDER & RATE LIMIT RESOLUTION
 # =============================================================================
+
 
 def test_groq_auto_model_resolves_to_gpt_oss_20b():
     """Groq 'auto' resolves to openai/gpt-oss-20b by default for active free-tier compatibility."""
@@ -189,6 +185,7 @@ def test_openai_handle_http_error_404_raises_model_unavailable():
 # 3. GEMINI MODEL RESOLUTION & ERROR HANDLING
 # =============================================================================
 
+
 def test_gemini_auto_resolves_to_gemini_3_5_flash_lite():
     """Gemini 'auto' resolves to current production default 'gemini-3.5-flash-lite'."""
     provider = GeminiLLMProvider()
@@ -242,12 +239,14 @@ async def test_gemini_stream_404_raises_model_unavailable():
     mock_resp = MagicMock()
     mock_resp.status_code = 404
     mock_resp.is_success = False
-    err_payload = json.dumps({
-        "error": {
-            "code": 404,
-            "message": "models/gemini-1.5-flash is not found for API version v1beta.",
+    err_payload = json.dumps(
+        {
+            "error": {
+                "code": 404,
+                "message": "models/gemini-1.5-flash is not found for API version v1beta.",
+            }
         }
-    }).encode("utf-8")
+    ).encode("utf-8")
     mock_resp.aread = AsyncMock(return_value=err_payload)
 
     mock_client = MagicMock()
@@ -260,7 +259,9 @@ async def test_gemini_stream_404_raises_model_unavailable():
 
     with patch("httpx.AsyncClient", return_value=mock_client):
         with pytest.raises(LLMModelUnavailableError) as exc_info:
-            async for _ in provider.generate_stream([LLMMessage(role="user", content="Hi")], config):
+            async for _ in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], config
+            ):
                 pass
 
         assert exc_info.value.model == "gemini-1.5-flash"
@@ -298,6 +299,7 @@ async def test_gemini_list_available_models_filters_generate_content():
 # 4. ERROR CATEGORIZATION & OBSERVABILITY
 # =============================================================================
 
+
 def test_error_categorization_rate_limited():
     """Rate limit errors are categorized as RATE_LIMITED."""
     err = LLMRateLimitError("Limit exceeded", retry_after=20.0)
@@ -333,6 +335,7 @@ def test_format_user_facing_error_model_unavailable():
 # 5. MODEL CAPABILITY REGISTRY
 # =============================================================================
 
+
 def test_capability_registry_groq_and_gemini_models():
     """Registry lists verified models with streaming and tool capabilities."""
     reg = get_model_capability_registry()
@@ -352,12 +355,15 @@ def test_capability_registry_groq_and_gemini_models():
 # 6. DETERMINISTIC RESEARCH QUALITY & SOLAR COMPARISON FIXTURE (PHASE 5)
 # =============================================================================
 
+
 @pytest.mark.asyncio
 async def test_academic_search_solar_irradiance_comparison_pipeline():
     """Verify deterministic execution for:
     'Search recent solar irradiance forecasting papers and compare them with my uploaded paper.'
     """
-    user_prompt = "Search recent solar irradiance forecasting papers and compare them with my uploaded paper."
+    user_prompt = (
+        "Search recent solar irradiance forecasting papers and compare them with my uploaded paper."
+    )
     is_acad, acad_query, acad_comp, acad_recent = detect_academic_search_intent(user_prompt)
     assert is_acad is True
     assert "solar irradiance forecasting" in acad_query.lower()
@@ -392,10 +398,17 @@ async def test_academic_search_solar_irradiance_comparison_pipeline():
         score=0.92,
         content="Our experimental setup compares persistence baselines with bi-directional recurrent models on hourly irradiance.",
         document_title="My Solar Forecasting Study.pdf",
-        metadata={"source_type": "document", "document_name": "My Solar Forecasting Study.pdf", "page_number": 3},
+        metadata={
+            "source_type": "document",
+            "document_name": "My Solar Forecasting Study.pdf",
+            "page_number": 3,
+        },
     )
 
-    with patch("app.services.web.search.ArxivSearchProvider.search", AsyncMock(return_value=mock_arxiv_results)):
+    with patch(
+        "app.services.web.search.ArxivSearchProvider.search",
+        AsyncMock(return_value=mock_arxiv_results),
+    ):
         acad_chunks = await execute_academic_search_preflight(
             query=acad_query,
             tenant_id=uuid.uuid4(),
@@ -428,8 +441,11 @@ async def test_academic_search_solar_irradiance_comparison_pipeline():
         assert "web" in sources
         assert "document" in sources
         # Knowledge context tokens within 1200 token budget
-        kb_text = system_text[system_text.rfind("<KNOWLEDGE_BASE_CONTEXT>"):system_text.find("</KNOWLEDGE_BASE_CONTEXT>")]
+        kb_text = system_text[
+            system_text.rfind("<KNOWLEDGE_BASE_CONTEXT>") : system_text.find(
+                "</KNOWLEDGE_BASE_CONTEXT>"
+            )
+        ]
         assert estimate_tokens(kb_text) <= 1200
         # Total prompt budget remains well under provider limits (< 2500 tokens)
         assert estimate_tokens(system_text) < 2500
-

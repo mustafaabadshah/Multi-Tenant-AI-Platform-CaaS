@@ -35,7 +35,9 @@ class PDFParser(DocumentParser):
         """Validate PDF magic bytes (%PDF-)."""
         return content.startswith(b"%PDF-")
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
         pages: list[ExtractedPage] = []
@@ -70,6 +72,7 @@ class PDFParser(DocumentParser):
             MAX_OCR_PAGES_PER_DOC = 5
             ocr_pages_processed = 0
             from app.services.ocr_service import get_ocr_service
+
             ocr_service = get_ocr_service()
 
             for page_idx in range(len(doc)):
@@ -114,13 +117,19 @@ class PDFParser(DocumentParser):
                 )
 
                 if page_text:
-                    prefix = f"--- Page {page_num} [OCR Derived] ---\n" if ocr_derived else f"--- Page {page_num} ---\n"
+                    prefix = (
+                        f"--- Page {page_num} [OCR Derived] ---\n"
+                        if ocr_derived
+                        else f"--- Page {page_num} ---\n"
+                    )
                     all_text_parts.append(f"{prefix}{page_text}")
                 elif is_scanned:
                     all_text_parts.append(f"--- Page {page_num} [Scanned/Image Page] ---")
 
             if has_scanned_pages and ocr_pages_processed == 0:
-                warnings.append("Document contains scanned or image-based pages. Install Tesseract OCR to enable text extraction from images.")
+                warnings.append(
+                    "Document contains scanned or image-based pages. Install Tesseract OCR to enable text extraction from images."
+                )
 
             full_text = "\n\n".join(all_text_parts)
             duration_ms = int((time.perf_counter() - start_time) * 1000)

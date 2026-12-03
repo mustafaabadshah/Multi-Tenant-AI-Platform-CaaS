@@ -11,6 +11,7 @@ from app.api.deps import TenantContext, get_current_user, get_db, require_permis
 from app.core.constants import PermissionName
 from app.models.tool import Tool
 from app.models.user import User
+from app.repositories.audit_repository import AuditLogRepository
 from app.schemas.tool import (
     ToolCreateRequest,
     ToolExecuteRequest,
@@ -98,9 +99,6 @@ async def get_tool_detail(
     return ToolResponse(**tool)
 
 
-from app.repositories.audit_repository import AuditLogRepository
-
-
 @router.post("/{tool_id}/execute", response_model=ToolExecuteResponse)
 async def execute_tool_endpoint(
     tool_id: str,
@@ -117,7 +115,10 @@ async def execute_tool_endpoint(
 
     # Safety Gate (Phase C1): Mutating, high-risk, or approval-gated tools require administrative permissions to test directly
     if tool.get("requires_approval") or tool.get("risk_level") in ("WRITE", "HIGH_RISK"):
-        if "*" not in tenant_ctx.permissions and PermissionName.ASSISTANT_UPDATE.value not in tenant_ctx.permissions:
+        if (
+            "*" not in tenant_ctx.permissions
+            and PermissionName.ASSISTANT_UPDATE.value not in tenant_ctx.permissions
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Direct testing of mutating or approval-gated tools requires workspace administrative permissions.",
@@ -160,7 +161,9 @@ async def execute_tool_endpoint(
     except ValueError as val_err:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Tool execution failed: {str(exc)}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Tool execution failed: {str(exc)}"
+        )
 
 
 @router.delete("/{tool_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -169,12 +172,13 @@ async def delete_custom_tool(
     db: AsyncSession = Depends(get_db),
     tenant_ctx: TenantContext = Depends(require_permission(PermissionName.ASSISTANT_DELETE.value)),
 ):
-
     """Delete a custom tool from the workspace."""
     try:
         t_uuid = uuid.UUID(tool_id)
     except (ValueError, TypeError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete built-in tools.")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete built-in tools."
+        )
 
     stmt = select(Tool).where(Tool.id == t_uuid, Tool.tenant_id == tenant_ctx.tenant.id)
     tool = (await db.execute(stmt)).scalar_one_or_none()

@@ -51,4 +51,3 @@ class KnowledgeRepository(TenantScopedRepository[KnowledgeBase]):
                 setattr(kb, k, v)
         await self.session.flush()
         return kb
-

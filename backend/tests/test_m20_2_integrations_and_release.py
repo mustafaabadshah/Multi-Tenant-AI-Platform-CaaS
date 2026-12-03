@@ -9,6 +9,7 @@ Tests cover:
 """
 
 import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -16,7 +17,9 @@ from app.models.mcp import MCPConnection
 
 
 @pytest.mark.asyncio
-async def test_assistant_tools_config_crud_and_tenant_isolation(client: AsyncClient, db_session, seed_data):
+async def test_assistant_tools_config_crud_and_tenant_isolation(
+    client: AsyncClient, db_session, seed_data
+):
     """Verify that assistants can be created and updated with tools_config, strictly scoped to tenant."""
     owner_token = seed_data["token_a_owner"]
     tenant_id = str(seed_data["tenant_a"].id)
@@ -108,11 +111,11 @@ async def test_personal_mcp_connection_isolation(client: AsyncClient, db_session
     await db_session.commit()
 
     # 2. Create another authorized user in Tenant A (has assistant.create)
-    from app.repositories.user_repository import UserRepository
+    from app.core.constants import SystemRole
+    from app.core.security import create_access_token, hash_password
     from app.repositories.member_repository import MemberRepository
     from app.repositories.role_repository import RoleRepository
-    from app.core.constants import SystemRole
-    from app.core.security import hash_password, create_access_token
+    from app.repositories.user_repository import UserRepository
 
     user_repo = UserRepository(db_session)
     role_repo = RoleRepository(db_session)

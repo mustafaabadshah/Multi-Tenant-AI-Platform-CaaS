@@ -28,6 +28,7 @@ logger = logging.getLogger("mmaip.retrieval.service")
 @dataclass
 class SearchResponse:
     """Standardized search response returned to clients and assistants."""
+
     query: str
     retrieval_mode: str
     vector_store: str
@@ -86,16 +87,27 @@ class RetrievalService:
         )
 
         # 2. Resolve retrieval config (use first KB config or system defaults)
-        ret_cfg = await self._resolve_kb_config(knowledge_base_ids[0]) if knowledge_base_ids else None
-        target_mode = (mode or (ret_cfg.retrieval_mode if ret_cfg else settings.DEFAULT_RETRIEVAL_MODE)).lower()
-        target_store_type = (vector_store_type or (ret_cfg.vector_store if ret_cfg else settings.DEFAULT_VECTOR_STORE)).lower()
+        ret_cfg = (
+            await self._resolve_kb_config(knowledge_base_ids[0]) if knowledge_base_ids else None
+        )
+        target_mode = (
+            mode or (ret_cfg.retrieval_mode if ret_cfg else settings.DEFAULT_RETRIEVAL_MODE)
+        ).lower()
+        target_store_type = (
+            vector_store_type
+            or (ret_cfg.vector_store if ret_cfg else settings.DEFAULT_VECTOR_STORE)
+        ).lower()
         effective_top_k = min(top_k or (ret_cfg.top_k if ret_cfg else 8), settings.MAX_TOP_K)
 
         embedding_version = ret_cfg.embedding_version if ret_cfg else 1
         rrf_k = ret_cfg.rrf_k if ret_cfg else settings.RRF_K_CONSTANT
-        emb_provider_name = ret_cfg.embedding_provider if ret_cfg else settings.DEFAULT_EMBEDDING_PROVIDER
+        emb_provider_name = (
+            ret_cfg.embedding_provider if ret_cfg else settings.DEFAULT_EMBEDDING_PROVIDER
+        )
         emb_model = ret_cfg.embedding_model if ret_cfg else settings.DEFAULT_EMBEDDING_MODEL
-        emb_dims = ret_cfg.embedding_dimensions if ret_cfg else settings.DEFAULT_EMBEDDING_DIMENSIONS
+        emb_dims = (
+            ret_cfg.embedding_dimensions if ret_cfg else settings.DEFAULT_EMBEDDING_DIMENSIONS
+        )
 
         # If store is explicitly 'fts', mode must be lexical
         if target_store_type == "fts":
@@ -134,7 +146,11 @@ class RetrievalService:
         embedding_error: Optional[str] = None
         if target_mode in ("semantic", "hybrid"):
             t0 = time.perf_counter()
-            plain_key = decrypt_secret(ret_cfg.encrypted_api_key) if ret_cfg and ret_cfg.encrypted_api_key else None
+            plain_key = (
+                decrypt_secret(ret_cfg.encrypted_api_key)
+                if ret_cfg and ret_cfg.encrypted_api_key
+                else None
+            )
             provider = self.embedding_registry.get_provider(emb_provider_name)
             prov_cfg = EmbeddingProviderConfig(
                 provider_name=emb_provider_name,
@@ -158,7 +174,9 @@ class RetrievalService:
             except Exception as emb_err:
                 fallback_to_lexical = True
                 embedding_error = str(emb_err)
-                logger.warning(f"Semantic search phase failed ({emb_err}); gracefully continuing with lexical candidates")
+                logger.warning(
+                    f"Semantic search phase failed ({emb_err}); gracefully continuing with lexical candidates"
+                )
                 if target_mode == "semantic" and not lexical_candidates:
                     lexical_candidates = await fts_store.search_lexical(
                         query,
@@ -178,7 +196,11 @@ class RetrievalService:
             )
             timing["fusion_latency_ms"] = int((time.perf_counter() - t0) * 1000)
         elif target_mode == "semantic":
-            candidates = semantic_candidates[:effective_top_k] if semantic_candidates else lexical_candidates[:effective_top_k]
+            candidates = (
+                semantic_candidates[:effective_top_k]
+                if semantic_candidates
+                else lexical_candidates[:effective_top_k]
+            )
         else:
             candidates = lexical_candidates[:effective_top_k]
 
@@ -192,8 +214,12 @@ class RetrievalService:
         timing["security_filter_latency_ms"] = int((time.perf_counter() - t0) * 1000)
 
         # 8. Optional Reranking
-        reranker = get_reranker(ret_cfg.rerank_provider if ret_cfg and ret_cfg.rerank_enabled else None)
-        final_candidates = await reranker.rerank(query, authorized_candidates, top_k=effective_top_k)
+        reranker = get_reranker(
+            ret_cfg.rerank_provider if ret_cfg and ret_cfg.rerank_enabled else None
+        )
+        final_candidates = await reranker.rerank(
+            query, authorized_candidates, top_k=effective_top_k
+        )
 
         # 9. Format citations
         citations = format_citations(final_candidates)
@@ -201,7 +227,9 @@ class RetrievalService:
         total_latency_ms = int((time.perf_counter() - start_time) * 1000)
         timing["total_latency_ms"] = total_latency_ms
 
-        retrieval_mode_actual = "lexical" if (fallback_to_lexical and not semantic_candidates) else target_mode
+        retrieval_mode_actual = (
+            "lexical" if (fallback_to_lexical and not semantic_candidates) else target_mode
+        )
 
         diagnostics = {
             "retrieval_mode": target_mode,

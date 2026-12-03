@@ -3,12 +3,10 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import TenantContext, get_current_user, get_db, require_permission
 from app.core.constants import PermissionName
-from app.models.mcp import ToolApproval
 from app.models.user import User
 from app.schemas.approval import ToolApprovalDecisionRequest, ToolApprovalResponse
 from app.services.tools.approval_service import ToolApprovalService
@@ -38,7 +36,9 @@ async def get_approval_detail(
     svc = ToolApprovalService(db, tenant_ctx.tenant.id)
     approval = await svc.get_approval(approval_id)
     if not approval:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval request not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Approval request not found."
+        )
     return ToolApprovalResponse.model_validate(approval)
 
 

@@ -139,7 +139,10 @@ def test_cors_origin_resolution():
         },
     )
     assert resp_fe.status_code == 200
-    assert resp_fe.headers.get("access-control-allow-origin") == "https://multi-tenant-ai-platform.vercel.app"
+    assert (
+        resp_fe.headers.get("access-control-allow-origin")
+        == "https://multi-tenant-ai-platform.vercel.app"
+    )
 
     # 2. Vercel preview domain via regex
     preview_origin = "https://mmaip-frontend-preview-pr-12.vercel.app"

@@ -63,9 +63,7 @@ class KnowledgeBase(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin
 
 class IngestionConfig(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "ingestion_configs"
-    __table_args__ = (
-        UniqueConstraint("knowledge_base_id", name="uq_ingestion_config_kb"),
-    )
+    __table_args__ = (UniqueConstraint("knowledge_base_id", name="uq_ingestion_config_kb"),)
 
     knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("knowledge_bases.id", ondelete="CASCADE"),
@@ -144,9 +142,7 @@ class Document(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
 
 class DocumentVersion(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "document_versions"
-    __table_args__ = (
-        UniqueConstraint("document_id", "version_num", name="uq_doc_version_num"),
-    )
+    __table_args__ = (UniqueConstraint("document_id", "version_num", name="uq_doc_version_num"),)
 
     document_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("documents.id", ondelete="CASCADE"),
@@ -203,7 +199,9 @@ class DocumentChunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin
 
     # Relationships
     document: Mapped["Document"] = relationship("Document", back_populates="chunks")
-    version: Mapped["DocumentVersion | None"] = relationship("DocumentVersion", back_populates="chunks")
+    version: Mapped["DocumentVersion | None"] = relationship(
+        "DocumentVersion", back_populates="chunks"
+    )
     embeddings: Mapped[list["ChunkEmbedding"]] = relationship(
         "ChunkEmbedding",
         back_populates="chunk",
@@ -275,9 +273,7 @@ class IngestionEvent(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixi
 
 class RetrievalConfig(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "retrieval_configs"
-    __table_args__ = (
-        UniqueConstraint("knowledge_base_id", name="uq_retrieval_config_kb"),
-    )
+    __table_args__ = (UniqueConstraint("knowledge_base_id", name="uq_retrieval_config_kb"),)
 
     knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("knowledge_bases.id", ondelete="CASCADE"),
@@ -287,7 +283,9 @@ class RetrievalConfig(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMix
     retrieval_mode: Mapped[str] = mapped_column(String(50), default="hybrid", nullable=False)
     vector_store: Mapped[str] = mapped_column(String(50), default="pgvector", nullable=False)
     embedding_provider: Mapped[str] = mapped_column(String(50), default="omniroute", nullable=False)
-    embedding_model: Mapped[str] = mapped_column(String(100), default="text-embedding-3-small", nullable=False)
+    embedding_model: Mapped[str] = mapped_column(
+        String(100), default="text-embedding-3-small", nullable=False
+    )
     embedding_dimensions: Mapped[int] = mapped_column(Integer, default=1536, nullable=False)
     similarity_metric: Mapped[str] = mapped_column(String(20), default="cosine", nullable=False)
     top_k: Mapped[int] = mapped_column(Integer, default=8, nullable=False)
@@ -338,7 +336,9 @@ class ChunkEmbedding(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixi
     vector: Mapped[list[float] | None] = mapped_column(Vector(), nullable=True)
 
     # Relationships
-    knowledge_base: Mapped["KnowledgeBase"] = relationship("KnowledgeBase", back_populates="embeddings")
+    knowledge_base: Mapped["KnowledgeBase"] = relationship(
+        "KnowledgeBase", back_populates="embeddings"
+    )
     document: Mapped["Document"] = relationship("Document", back_populates="embeddings")
     chunk: Mapped["DocumentChunk"] = relationship("DocumentChunk", back_populates="embeddings")
 
@@ -368,5 +368,6 @@ class EmbeddingJob(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Relationships
-    knowledge_base: Mapped["KnowledgeBase"] = relationship("KnowledgeBase", back_populates="embedding_jobs")
-
+    knowledge_base: Mapped["KnowledgeBase"] = relationship(
+        "KnowledgeBase", back_populates="embedding_jobs"
+    )

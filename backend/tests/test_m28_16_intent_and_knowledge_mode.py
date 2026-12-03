@@ -2,32 +2,39 @@
 Intent Classification, Knowledge Grounding Modes, Web Tool Pipeline, and Citation Integrity.
 """
 
-import json
-from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
+
 import pytest
 
+from app.assistant_runtime.context import build_rag_context
 from app.assistant_runtime.intent import (
+    KnowledgeMode,
+    SourceIntent,
     classify_user_intent,
     resolve_knowledge_mode,
-    SourceIntent,
-    KnowledgeMode,
 )
-from app.assistant_runtime.context import build_rag_context, estimate_tokens
 from app.assistant_runtime.runtime import filter_substantive_relevance
 from app.vectorstores.base import VectorSearchResult
-from app.llm.base import LLMConfig, LLMMessage
-
 
 # ==============================================================================
 # PHASE 5: USER INTENT CLASSIFICATION & DOMAIN-AGNOSTIC ROUTING
 # ==============================================================================
 
+
 def test_p5_1_general_programming_question_intent():
     """General coding inquiry classified as GENERAL_KNOWLEDGE without hardcoded language exceptions."""
-    assert classify_user_intent("explain pointers, memory management, and references in c++") == SourceIntent.GENERAL_KNOWLEDGE
-    assert classify_user_intent("how to implement an async event loop in python?") == SourceIntent.GENERAL_KNOWLEDGE
-    assert classify_user_intent("write an algorithm for binary search on a sorted array") == SourceIntent.GENERAL_KNOWLEDGE
+    assert (
+        classify_user_intent("explain pointers, memory management, and references in c++")
+        == SourceIntent.GENERAL_KNOWLEDGE
+    )
+    assert (
+        classify_user_intent("how to implement an async event loop in python?")
+        == SourceIntent.GENERAL_KNOWLEDGE
+    )
+    assert (
+        classify_user_intent("write an algorithm for binary search on a sorted array")
+        == SourceIntent.GENERAL_KNOWLEDGE
+    )
 
 
 def test_p5_2_general_question_with_unrelated_kb():
@@ -43,13 +50,17 @@ def test_p5_2_general_question_with_unrelated_kb():
         metadata={"rrf_score": 0.002, "semantic_score": 0.15},
     )
     # User asks general programming question
-    filtered = filter_substantive_relevance("how do binary search trees balance themselves?", [unrelated_chunk])
+    filtered = filter_substantive_relevance(
+        "how do binary search trees balance themselves?", [unrelated_chunk]
+    )
     assert len(filtered) == 0
 
 
 def test_p5_3_exact_question_about_uploaded_paper():
     """Exact question referencing uploaded document is classified as DOCUMENT_GROUNDED and retained."""
-    intent = classify_user_intent("What methodology does section 3 of our uploaded study propose?", has_connected_kbs=True)
+    intent = classify_user_intent(
+        "What methodology does section 3 of our uploaded study propose?", has_connected_kbs=True
+    )
     assert intent == SourceIntent.DOCUMENT_GROUNDED
 
     relevant_chunk = VectorSearchResult(
@@ -62,7 +73,9 @@ def test_p5_3_exact_question_about_uploaded_paper():
         retrieval_source="hybrid",
         metadata={"rrf_score": 0.025, "semantic_score": 0.72},
     )
-    filtered = filter_substantive_relevance("What methodology does section 3 of our uploaded study propose?", [relevant_chunk])
+    filtered = filter_substantive_relevance(
+        "What methodology does section 3 of our uploaded study propose?", [relevant_chunk]
+    )
     assert len(filtered) == 1
     assert filtered[0].chunk_id == "chunk-methodology-1"
 
@@ -82,7 +95,9 @@ def test_p5_4_broad_model_list_question_retains_multiple_chunks():
         )
         for i in range(1, 4)
     ]
-    filtered = filter_substantive_relevance("which models were tested and compared in the experimental evaluation?", chunks)
+    filtered = filter_substantive_relevance(
+        "which models were tested and compared in the experimental evaluation?", chunks
+    )
     assert len(filtered) == 3
 
     # Verify context assembly packs all 3 chunks without exceeding the 1,200 token budget
@@ -101,6 +116,7 @@ def test_p5_4_broad_model_list_question_retains_multiple_chunks():
 # ==============================================================================
 # PHASE 5: KNOWLEDGE MODES ENFORCEMENT
 # ==============================================================================
+
 
 def test_p5_5_strict_document_only_assistant():
     """Strict document-only mode instructs assistant to refuse out-of-document facts."""
@@ -123,7 +139,9 @@ def test_p5_5_strict_document_only_assistant():
 
 def test_p5_6_hybrid_assistant_preserves_general_knowledge():
     """Hybrid assistant mode enables general intelligence while strictly grounding document questions."""
-    mode = resolve_knowledge_mode(tools_config={"knowledge_mode": "hybrid_preference"}, has_connected_kbs=True)
+    mode = resolve_knowledge_mode(
+        tools_config={"knowledge_mode": "hybrid_preference"}, has_connected_kbs=True
+    )
     assert mode == KnowledgeMode.HYBRID_PREFERENCE
 
     messages, citations = build_rag_context(
@@ -145,20 +163,28 @@ def test_p5_6_hybrid_assistant_preserves_general_knowledge():
 # PHASE 5: EXPLICIT URL READING & 7-STEP VERIFICATION PIPELINE
 # ==============================================================================
 
+
 def test_p5_7_explicit_public_url_reading_intent():
     """User providing explicit URL is classified as EXPLICIT_URL_READ."""
-    intent = classify_user_intent("Please inspect https://developer.mozilla.org/en-US/docs/Web/API and summarize it")
+    intent = classify_user_intent(
+        "Please inspect https://developer.mozilla.org/en-US/docs/Web/API and summarize it"
+    )
     assert intent == SourceIntent.EXPLICIT_URL_READ
 
 
 def test_p5_8_url_followup_resolution_from_history():
     """User referring back to an earlier shared link resolves URL dynamically from history."""
     history = [
-        {"role": "user", "content": "Check out https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)"},
+        {
+            "role": "user",
+            "content": "Check out https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)",
+        },
         {"role": "assistant", "content": "I have reviewed the Transformer architecture overview."},
     ]
     # Follow-up without repeating the link
-    intent = classify_user_intent("Can you explain the attention mechanism from that link?", conversation_history=history)
+    intent = classify_user_intent(
+        "Can you explain the attention mechanism from that link?", conversation_history=history
+    )
     assert intent == SourceIntent.EXPLICIT_URL_READ
 
 
@@ -275,6 +301,7 @@ def test_p5_11_successful_fetch_but_empty_extraction():
 def test_p5_12_model_without_native_tool_calling_disables_tools():
     """Models lacking tool capability have raw_tools disabled and receive preflight context."""
     from app.llm.capabilities import get_model_capability_registry
+
     registry = get_model_capability_registry()
 
     # mixtral-8x7b-32768 on Groq has supports_tools=False
@@ -292,7 +319,9 @@ def test_p5_13_unauthorized_web_reading_in_code_block():
 
 def test_p5_14_multi_source_comparison_intent():
     """Comparing uploaded document against external literature is classified as MULTI_SOURCE_COMPARISON."""
-    intent = classify_user_intent("Compare my uploaded paper with recent arxiv research on solar forecasting")
+    intent = classify_user_intent(
+        "Compare my uploaded paper with recent arxiv research on solar forecasting"
+    )
     assert intent == SourceIntent.MULTI_SOURCE_COMPARISON
 
 
@@ -336,4 +365,7 @@ def test_p5_16_no_phantom_citations_when_no_kbs():
     assert citations == []
     sys_content = messages[0].content
     assert "<KNOWLEDGE_BASE_CONTEXT>" not in sys_content
-    assert "CRITICAL CITATION INTEGRITY: NEVER generate bracket citation badges like [1], [2], or [3]" in sys_content
+    assert (
+        "CRITICAL CITATION INTEGRITY: NEVER generate bracket citation badges like [1], [2], or [3]"
+        in sys_content
+    )

@@ -4,21 +4,24 @@ Selective OCR, ImageParser, Multi-Format Web Reader, and KB Import.
 
 import io
 import uuid
+
 import pytest
 from PIL import Image, ImageDraw
 
+from app.assistant_runtime.context import build_rag_context
 from app.parsers.base import ExtractedDocument
 from app.parsers.image import ImageParser
 from app.parsers.pdf import PDFParser
-from app.parsers.registry import ParserRegistry, get_parser_registry
+from app.parsers.registry import ParserRegistry
 from app.services.ocr_service import OCRService, get_ocr_service
-from app.services.web.kb_saver import WebKBSaveService, WebSaveMode
+from app.services.web.kb_saver import WebKBSaveService
 from app.services.web.reader import WebFetchService
-from app.assistant_runtime.context import build_rag_context
 from app.vectorstores.base import VectorSearchResult
 
 
-def _create_test_image_bytes(text: str = "SAMPLE TEXT", width: int = 200, height: int = 60, fmt: str = "PNG") -> bytes:
+def _create_test_image_bytes(
+    text: str = "SAMPLE TEXT", width: int = 200, height: int = 60, fmt: str = "PNG"
+) -> bytes:
     """Create a real synthetic image in memory with drawn text."""
     img = Image.new("RGB", (width, height), color="white")
     draw = ImageDraw.Draw(img)
@@ -31,6 +34,7 @@ def _create_test_image_bytes(text: str = "SAMPLE TEXT", width: int = 200, height
 # ---------------------------------------------------------------------------
 # 1. OCR Service & Graceful Degradation Tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_ocr_service_graceful_when_tesseract_missing():
@@ -67,6 +71,7 @@ async def test_ocr_service_with_injected_test_handler():
 # ---------------------------------------------------------------------------
 # 2. ImageParser Tests
 # ---------------------------------------------------------------------------
+
 
 def test_image_parser_magic_bytes_validation():
     """Verify ImageParser validates PNG, JPEG, and WebP signatures accurately."""
@@ -106,6 +111,7 @@ async def test_image_parser_extracts_structured_document_with_ocr():
 # ---------------------------------------------------------------------------
 # 3. PDFParser Selective OCR Tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_pdf_parser_selective_ocr_on_scanned_pages():
@@ -150,6 +156,7 @@ async def test_pdf_parser_selective_ocr_on_scanned_pages():
 # 4. Parser Registry Resolution Tests
 # ---------------------------------------------------------------------------
 
+
 def test_parser_registry_resolves_image_parser():
     """Verify ParserRegistry routes image extensions and MIME types to ImageParser."""
     registry = ParserRegistry()
@@ -164,6 +171,7 @@ def test_parser_registry_resolves_image_parser():
 # ---------------------------------------------------------------------------
 # 5. Multi-Format Web Reader Dispatcher Tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_web_reader_dispatches_pdf_and_image_urls(monkeypatch):
@@ -225,9 +233,11 @@ async def test_web_reader_dispatches_pdf_and_image_urls(monkeypatch):
 # 6. Knowledge Base Saver Modes Tests
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_kb_saver_modes_and_no_default_page_number(monkeypatch):
     """Verify WebKBSaveService supports REFERENCE, NOTES, and SEARCHABLE_CONTENT without defaulting page_number to 1."""
+
     class FakeSession:
         def __init__(self):
             self.added = []
@@ -245,17 +255,23 @@ async def test_kb_saver_modes_and_no_default_page_number(monkeypatch):
             class ScalarRes:
                 def __init__(self, obj):
                     self.obj = obj
+
                 def scalar_one_or_none(self):
                     return self.obj
+
                 def scalars(self):
                     return self
+
                 def all(self):
                     return []
+
             stmt_str = str(stmt).lower()
             if "from knowledge_bases" in stmt_str:
+
                 class KB:
                     id = uuid.uuid4()
                     status = "ACTIVE"
+
                 return ScalarRes(KB())
             return ScalarRes(None)
 
@@ -289,6 +305,7 @@ async def test_kb_saver_modes_and_no_default_page_number(monkeypatch):
 
     # Verify that created DocumentChunks have page_number is None (not 1)
     from app.models.knowledge import DocumentChunk
+
     chunks = [o for o in session.added if isinstance(o, DocumentChunk)]
     assert len(chunks) > 0
     for c in chunks:
@@ -299,6 +316,7 @@ async def test_kb_saver_modes_and_no_default_page_number(monkeypatch):
 # 7. Context & Citation Provenance Tests
 # ---------------------------------------------------------------------------
 
+
 def test_build_rag_context_citation_ocr_and_page_provenance():
     """Verify build_rag_context populates ocr_derived and avoids defaulting page_number to 1."""
     chunk_web = VectorSearchResult(
@@ -308,7 +326,11 @@ def test_build_rag_context_citation_ocr_and_page_provenance():
         knowledge_base_id=None,
         content="Article text about web standard.",
         score=0.95,
-        metadata={"source_type": "web", "source_url": "https://example.com/spec.html", "domain": "example.com"},
+        metadata={
+            "source_type": "web",
+            "source_url": "https://example.com/spec.html",
+            "domain": "example.com",
+        },
     )
     chunk_image = VectorSearchResult(
         chunk_id=str(uuid.uuid4()),

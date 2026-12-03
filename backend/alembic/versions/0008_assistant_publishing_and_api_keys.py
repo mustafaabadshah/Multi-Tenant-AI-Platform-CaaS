@@ -9,6 +9,7 @@ Create Date: 2026-11-09 14:00:00.000000
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -38,7 +39,9 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["assistant_id"], ["assistants.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["published_version_id"], ["assistant_versions.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(
+            ["published_version_id"], ["assistant_versions.id"], ondelete="SET NULL"
+        ),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("assistant_id", name="uq_publication_assistant_id"),
@@ -56,7 +59,12 @@ def upgrade() -> None:
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("key_prefix", sa.String(16), nullable=False),
         sa.Column("key_hash", sa.String(64), nullable=False),
-        sa.Column("scopes", sa.Text(), nullable=False, server_default='["assistant:read", "assistant:chat"]'),
+        sa.Column(
+            "scopes",
+            sa.Text(),
+            nullable=False,
+            server_default='["assistant:read", "assistant:chat"]',
+        ),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
@@ -83,12 +91,16 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["publication_id"], ["assistant_publications.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["publication_id"], ["assistant_publications.id"], ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("session_token", name="uq_public_chat_sessions_session_token"),
     )
     op.create_index("ix_public_chat_sessions_tenant_id", "public_chat_sessions", ["tenant_id"])
-    op.create_index("ix_public_chat_sessions_session_token", "public_chat_sessions", ["session_token"])
+    op.create_index(
+        "ix_public_chat_sessions_session_token", "public_chat_sessions", ["session_token"]
+    )
 
     # 4. Add credential_source and traffic_type columns to provider_usage_logs
     op.add_column(

@@ -50,7 +50,9 @@ def test_error_categorization_and_sanitization():
     assert "Workspace quota exceeded" in summary
 
     # Auth / BYOK
-    cat, summary = categorize_error("Provider 'openai' is not configured with an active BYOK credential")
+    cat, summary = categorize_error(
+        "Provider 'openai' is not configured with an active BYOK credential"
+    )
     assert cat == ErrorCategory.AUTH_ERROR
 
     # Rate limited
@@ -71,9 +73,7 @@ def test_error_categorization_and_sanitization():
 
 def test_preview_sanitization_and_xss_protection():
     """Verify preview redaction and HTML script stripping."""
-    malicious_input = (
-        "Hello <script>alert('xss')</script> my key is sk-1234567890abcdef and token is Bearer eyJhbGciOiJIUzI1NiJ9.test"
-    )
+    malicious_input = "Hello <script>alert('xss')</script> my key is sk-1234567890abcdef and token is Bearer eyJhbGciOiJIUzI1NiJ9.test"
     cleaned = sanitize_preview(malicious_input, max_length=200)
     assert "<script>" not in cleaned
     assert "[SCRUBBED_SCRIPT]" in cleaned
@@ -142,7 +142,9 @@ async def test_durable_trace_database_persistence_and_query(
     assert matched["retrieval_metadata"]["candidates_found"] == 5
 
     # Verify detail view
-    detail_resp = await client.get(f"/api/v1/observability/traces/{trace.trace_id}", headers=headers_a)
+    detail_resp = await client.get(
+        f"/api/v1/observability/traces/{trace.trace_id}", headers=headers_a
+    )
     assert detail_resp.status_code == 200
     detail = detail_resp.json()
     assert detail["trace_id"] == trace.trace_id

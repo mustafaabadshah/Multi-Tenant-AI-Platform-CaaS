@@ -13,7 +13,9 @@ from app.vectorstores.fts_store import PostgresFTSStore
 
 @pytest.mark.postgres_integration
 @pytest.mark.asyncio
-async def test_cross_tenant_isolation_on_real_postgresql(pg_session: AsyncSession, pg_seed_tenants: dict):
+async def test_cross_tenant_isolation_on_real_postgresql(
+    pg_session: AsyncSession, pg_seed_tenants: dict
+):
     """Verify that Tenant B cannot access Tenant A documents on real PostgreSQL even with matching queries."""
     tenant_a = pg_seed_tenants["tenant_a"]
     tenant_b = pg_seed_tenants["tenant_b"]
@@ -60,17 +62,23 @@ async def test_cross_tenant_isolation_on_real_postgresql(pg_session: AsyncSessio
         knowledge_base_ids=[kb_a.id],  # Even if Tenant B tries to pass Tenant A's KB ID
     )
     results_b = await fts_store.search_lexical("net revenue", filt_b, top_k=5)
-    assert len(results_b) == 0, "Cross-tenant leakage: Tenant B retrieved Tenant A's document chunk!"
+    assert len(results_b) == 0, (
+        "Cross-tenant leakage: Tenant B retrieved Tenant A's document chunk!"
+    )
 
     # 2. RetrievalAuthorizer on Tenant B must reject Tenant A's KB ID
     authorizer_b = RetrievalAuthorizer(pg_session, tenant_b.id)
     with pytest.raises(PermissionError, match="Unauthorized or non-existent knowledge bases"):
-        await authorizer_b.validate_knowledge_bases([kb_a.id], user_department_id=None, is_admin=False)
+        await authorizer_b.validate_knowledge_bases(
+            [kb_a.id], user_department_id=None, is_admin=False
+        )
 
 
 @pytest.mark.postgres_integration
 @pytest.mark.asyncio
-async def test_department_isolation_on_real_postgresql(pg_session: AsyncSession, pg_seed_tenants: dict):
+async def test_department_isolation_on_real_postgresql(
+    pg_session: AsyncSession, pg_seed_tenants: dict
+):
     """Verify that a user in Marketing cannot access an Engineering-restricted document in the same tenant."""
     tenant_a = pg_seed_tenants["tenant_a"]
     dept_eng = pg_seed_tenants["dept_a"]
@@ -122,4 +130,6 @@ async def test_department_isolation_on_real_postgresql(pg_session: AsyncSession,
     )
 
     results = await fts_store.search_lexical("kernel patch memory", filt_restricted, top_k=5)
-    assert len(results) == 0, "Department isolation failure: non-engineering user retrieved engineering chunk!"
+    assert len(results) == 0, (
+        "Department isolation failure: non-engineering user retrieved engineering chunk!"
+    )

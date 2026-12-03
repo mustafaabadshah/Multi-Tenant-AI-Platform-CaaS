@@ -54,7 +54,9 @@ async def list_evaluation_datasets(
     ]
 
 
-@router.post("/datasets", response_model=EvalDatasetDetailResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/datasets", response_model=EvalDatasetDetailResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_evaluation_dataset(
     payload: EvalDatasetCreate,
     db: AsyncSession = Depends(get_db),
@@ -241,7 +243,9 @@ async def get_evaluation_run(
     )
     run = await eval_svc.get_run(run_id)
     if not run:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found"
+        )
 
     serialized_results = []
     for res in run.results or []:

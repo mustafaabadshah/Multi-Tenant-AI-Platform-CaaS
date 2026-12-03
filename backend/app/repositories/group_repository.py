@@ -103,9 +103,7 @@ class GroupRepository(TenantScopedRepository[EmployeeGroup]):
         await self.session.flush()
         return True
 
-    async def list_members(
-        self, group_id: uuid.UUID
-    ) -> Sequence[tuple[GroupMembership, Any, Any]]:
+    async def list_members(self, group_id: uuid.UUID) -> Sequence[tuple[GroupMembership, Any, Any]]:
         from app.models.membership import TenantMembership
         from app.models.user import User
 
@@ -124,4 +122,3 @@ class GroupRepository(TenantScopedRepository[EmployeeGroup]):
         )
         res = await self.session.execute(stmt)
         return res.all()
-

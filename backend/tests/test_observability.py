@@ -121,7 +121,9 @@ async def test_observability_api_and_cross_tenant_isolation(
     assert any(t["trace_id"] == trace_a.trace_id for t in traces)
 
     # 2. Tenant A gets trace detail
-    detail_resp = await client.get(f"/api/v1/observability/traces/{trace_a.trace_id}", headers=headers_a)
+    detail_resp = await client.get(
+        f"/api/v1/observability/traces/{trace_a.trace_id}", headers=headers_a
+    )
     assert detail_resp.status_code == 200
     assert detail_resp.json()["trace_id"] == trace_a.trace_id
 
@@ -133,5 +135,7 @@ async def test_observability_api_and_cross_tenant_isolation(
     assert "avg_latency_ms" in metrics
 
     # 4. CROSS-TENANT SECURITY: Tenant B attempts to access Tenant A's trace -> 404
-    cross_resp = await client.get(f"/api/v1/observability/traces/{trace_a.trace_id}", headers=headers_b)
+    cross_resp = await client.get(
+        f"/api/v1/observability/traces/{trace_a.trace_id}", headers=headers_b
+    )
     assert cross_resp.status_code == 404

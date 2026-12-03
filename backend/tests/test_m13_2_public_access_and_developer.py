@@ -193,7 +193,10 @@ async def test_explicit_disabled_blocks_every_public_path_and_session_reuse(
     metadata_resp = await client.get(f"/api/v1/public/assistants/{PUBLIC_ID}")
     assert metadata_resp.status_code == 404
 
-    for path in (f"/api/v1/public/embed/{PUBLIC_ID}/config", f"/api/v1/public/assistants/{PUBLIC_ID}/embed-config"):
+    for path in (
+        f"/api/v1/public/embed/{PUBLIC_ID}/config",
+        f"/api/v1/public/assistants/{PUBLIC_ID}/embed-config",
+    ):
         embed_resp = await client.get(path)
         assert embed_resp.status_code == 404
 
@@ -397,7 +400,9 @@ async def test_developer_api_disabled_does_not_affect_private_chat(
     tenant_a = seed_data["tenant_a"]
     headers = _headers(seed_data)
     asst = await _create_assistant(db_session, tenant_a.id, "Private Developer Gate Bot")
-    conv = await _create_conversation(db_session, tenant_a.id, asst.id, seed_data["user_a_owner"].id)
+    conv = await _create_conversation(
+        db_session, tenant_a.id, asst.id, seed_data["user_a_owner"].id
+    )
 
     stream_resp = await client.post(
         f"/api/v1/conversations/{conv.id}/messages/stream",
@@ -446,7 +451,9 @@ async def test_developer_chat_authorized_key_and_assistant(
     """1. An authorized key may chat with the assistant it is permitted to use."""
     tenant_a = seed_data["tenant_a"]
     asst = await _create_assistant(db_session, tenant_a.id, "Authorized Developer Bot")
-    raw_key, _ = await _create_api_key(client, seed_data, name="Authorized-Key", assistant_id=asst.id)
+    raw_key, _ = await _create_api_key(
+        client, seed_data, name="Authorized-Key", assistant_id=asst.id
+    )
 
     resp = await client.post(
         f"/api/v1/developer/assistants/{asst.id}/chat",

@@ -46,7 +46,11 @@ class PgVectorStore(VectorStore):
 
             chunk_id = uuid.UUID(p.id) if isinstance(p.id, str) else p.id
             doc_id = uuid.UUID(str(p.payload.get("document_id")))
-            ver_id = uuid.UUID(str(p.payload.get("document_version_id"))) if p.payload.get("document_version_id") else None
+            ver_id = (
+                uuid.UUID(str(p.payload.get("document_version_id")))
+                if p.payload.get("document_version_id")
+                else None
+            )
             version_num = int(p.payload.get("embedding_version", 1))
             provider = str(p.payload.get("provider", "omniroute"))
             model = str(p.payload.get("model", "text-embedding-3-small"))
@@ -129,8 +133,8 @@ class PgVectorStore(VectorStore):
         # Enforce department isolation if user has a department restriction and is not admin
         if not filter_criteria.is_admin and filter_criteria.user_department_id:
             stmt = stmt.where(
-                (Document.department_id.is_(None)) |
-                (Document.department_id == filter_criteria.user_department_id)
+                (Document.department_id.is_(None))
+                | (Document.department_id == filter_criteria.user_department_id)
             )
 
         # 1. PostgreSQL with native pgvector cosine distance
@@ -183,17 +187,19 @@ class PgVectorStore(VectorStore):
             v_norm = math.sqrt(sum(b * b for b in vec))
             sim = dot / (q_norm * v_norm) if (q_norm * v_norm) > 1e-9 else 0.0
 
-            scored_candidates.append((
-                sim,
-                emb,
-                content,
-                page_num,
-                heading,
-                chunk_idx,
-                doc_title,
-                dept_id,
-                acc_lvl,
-            ))
+            scored_candidates.append(
+                (
+                    sim,
+                    emb,
+                    content,
+                    page_num,
+                    heading,
+                    chunk_idx,
+                    doc_title,
+                    dept_id,
+                    acc_lvl,
+                )
+            )
 
         scored_candidates.sort(key=lambda x: x[0], reverse=True)
         top_candidates = scored_candidates[:top_k]

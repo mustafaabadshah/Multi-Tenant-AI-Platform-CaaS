@@ -56,7 +56,9 @@ class TokenBoundedChunking(ChunkingStrategy):
                         tenant_id=str(context_meta.get("tenant_id")),
                         knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                         document_id=str(context_meta.get("document_id")),
-                        document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                        document_version_id=str(context_meta.get("document_version_id"))
+                        if context_meta.get("document_version_id")
+                        else None,
                         chunk_index=chunk_idx,
                         page_number=1,
                         source_filename=extracted_doc.source_filename,
@@ -93,7 +95,9 @@ class TokenBoundedChunking(ChunkingStrategy):
                 tenant_id=str(context_meta.get("tenant_id")),
                 knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                 document_id=str(context_meta.get("document_id")),
-                document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                document_version_id=str(context_meta.get("document_version_id"))
+                if context_meta.get("document_version_id")
+                else None,
                 chunk_index=chunk_idx,
                 page_number=1,
                 source_filename=extracted_doc.source_filename,

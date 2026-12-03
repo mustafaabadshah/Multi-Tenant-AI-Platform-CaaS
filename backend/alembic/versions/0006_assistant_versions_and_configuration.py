@@ -9,6 +9,7 @@ Create Date: 2026-11-08 21:00:00.000000
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -21,9 +22,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     # 1. Add configuration columns to assistants table
     with op.batch_alter_table("assistants") as batch_op:
-        batch_op.add_column(
-            sa.Column("template_id", sa.String(100), nullable=True)
-        )
+        batch_op.add_column(sa.Column("template_id", sa.String(100), nullable=True))
         batch_op.add_column(
             sa.Column("audience_level", sa.String(50), nullable=False, server_default="general")
         )

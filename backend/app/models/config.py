@@ -36,4 +36,3 @@ class VectorStoreConfig(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampM
     )
     endpoint: Mapped[str | None] = mapped_column(String(255), nullable=True)
     collection_name: Mapped[str] = mapped_column(String(100), nullable=False)
-

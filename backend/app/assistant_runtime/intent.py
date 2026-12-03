@@ -17,8 +17,8 @@ Defines decision policies classifying user query intent and assistant knowledge 
    - WEB_ASSISTED: Actively leverages authorized web reading tools.
 """
 
-from enum import Enum
 import re
+from enum import Enum
 from typing import Any, Optional
 
 
@@ -91,14 +91,28 @@ def classify_user_intent(
     clean_msg = re.sub(r"```[\s\S]*?```", "", msg)
     clean_msg = re.sub(r"`[^`]*`", "", clean_msg)
     url_matches = re.findall(r"https?://[^\s<>'\"{}|\\^`]+", clean_msg)
-    if url_matches and not re.search(r"\b(?:don't|do not|ignore)\b.*\b(?:url|link|page|web)\b", m_lower):
+    if url_matches and not re.search(
+        r"\b(?:don't|do not|ignore)\b.*\b(?:url|link|page|web)\b", m_lower
+    ):
         return SourceIntent.EXPLICIT_URL_READ
 
     # Check for follow-up reference to a past URL without hardcoded domain names
     past_link_phrases = (
-        "the link", "this link", "that link", "the url", "this url", "the webpage",
-        "that page", "the site", "that site", "from the link", "from the url",
-        "from the webpage", "from the website", "from that link", "from that page",
+        "the link",
+        "this link",
+        "that link",
+        "the url",
+        "this url",
+        "the webpage",
+        "that page",
+        "the site",
+        "that site",
+        "from the link",
+        "from the url",
+        "from the webpage",
+        "from the website",
+        "from that link",
+        "from that page",
     )
     if any(kw in m_lower for kw in past_link_phrases):
         if conversation_history:
@@ -112,24 +126,67 @@ def classify_user_intent(
             content = hist.get("content", "")
             hist_urls = re.findall(r"https?://([a-zA-Z0-9\.\-]+)", content)
             for domain_host in hist_urls:
-                parts = [p for p in domain_host.lower().split(".") if len(p) > 2 and p not in ("www", "com", "org", "net", "edu", "gov", "io")]
+                parts = [
+                    p
+                    for p in domain_host.lower().split(".")
+                    if len(p) > 2 and p not in ("www", "com", "org", "net", "edu", "gov", "io")
+                ]
                 if any(p in m_lower for p in parts):
                     return SourceIntent.EXPLICIT_URL_READ
 
     # 2. Multi-source comparison (combining uploaded/internal materials with external literature)
-    comp_keywords = ("compare", "comparison", "versus", "vs", "benchmark against", "how does it compare", "difference between")
-    internal_keywords = ("my document", "my paper", "my study", "uploaded", "internal", "our document", "the pdf", "the study", "in the file")
-    external_keywords = ("recent research", "literature", "arxiv", "external papers", "current research", "web results", "other studies", "external research")
+    comp_keywords = (
+        "compare",
+        "comparison",
+        "versus",
+        "vs",
+        "benchmark against",
+        "how does it compare",
+        "difference between",
+    )
+    internal_keywords = (
+        "my document",
+        "my paper",
+        "my study",
+        "uploaded",
+        "internal",
+        "our document",
+        "the pdf",
+        "the study",
+        "in the file",
+    )
+    external_keywords = (
+        "recent research",
+        "literature",
+        "arxiv",
+        "external papers",
+        "current research",
+        "web results",
+        "other studies",
+        "external research",
+    )
     if any(c in m_lower for c in comp_keywords) and (
-        (any(i in m_lower for i in internal_keywords) and any(e in m_lower for e in external_keywords))
-        or "compare my" in m_lower or "compare with recent" in m_lower or "compare against literature" in m_lower
+        (
+            any(i in m_lower for i in internal_keywords)
+            and any(e in m_lower for e in external_keywords)
+        )
+        or "compare my" in m_lower
+        or "compare with recent" in m_lower
+        or "compare against literature" in m_lower
     ):
         return SourceIntent.MULTI_SOURCE_COMPARISON
 
     # 3. External academic research
     acad_search_keywords = (
-        "search papers", "search research", "search literature", "find papers", "find studies",
-        "arxiv", "recent papers on", "latest research on", "academic search",
+        "search papers",
+        "search research",
+        "search literature",
+        "find papers",
+        "find studies",
+        "arxiv",
+        "recent papers on",
+        "latest research on",
+        "academic search",
     )
     if any(k in m_lower for k in acad_search_keywords):
         return SourceIntent.EXTERNAL_RESEARCH
@@ -145,7 +202,9 @@ def classify_user_intent(
         r"\bwhat\s+is\s+your\s+purpose\b",
         r"\bwho\s+are\s+you\b",
     )
-    if any(re.search(p, m_lower) for p in cap_patterns) and not any(k in m_lower for k in ("in my", "in the uploaded", "in our document", "in the pdf")):
+    if any(re.search(p, m_lower) for p in cap_patterns) and not any(
+        k in m_lower for k in ("in my", "in the uploaded", "in our document", "in the pdf")
+    ):
         return SourceIntent.CAPABILITY_QUERY
 
     # 5. Document-grounded queries
@@ -174,7 +233,23 @@ def classify_user_intent(
             return SourceIntent.GENERAL_KNOWLEDGE
 
     # 7. Conversational follow-up
-    if conversation_history and len(m_lower.split()) <= 6 and any(m_lower.startswith(w) for w in ("which", "what about", "and", "why", "how", "give an example", "show me", "can you")):
+    if (
+        conversation_history
+        and len(m_lower.split()) <= 6
+        and any(
+            m_lower.startswith(w)
+            for w in (
+                "which",
+                "what about",
+                "and",
+                "why",
+                "how",
+                "give an example",
+                "show me",
+                "can you",
+            )
+        )
+    ):
         return SourceIntent.CONVERSATIONAL_FOLLOWUP
 
     # Default fallback

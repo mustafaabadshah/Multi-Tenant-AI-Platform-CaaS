@@ -61,8 +61,6 @@ __all__ = [
     "AuditLog",
     "AuthSession",
     "Base",
-
-
     "ChunkEmbedding",
     "Conversation",
     "ConversationAttachment",
@@ -109,7 +107,6 @@ __all__ = [
     "ToolApproval",
     "ToolInvocationLog",
     "UsageRecord",
-
     "User",
     "VectorStoreConfig",
     "VoicePreference",

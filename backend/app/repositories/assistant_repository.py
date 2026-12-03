@@ -145,7 +145,9 @@ class AssistantRepository(TenantScopedRepository[Assistant]):
         # Create Version 1 snapshot
         snapshot = self._build_config_snapshot(assistant, kb_ids)
         summary = change_summary or (
-            f"Initial creation from template '{template_id}'" if template_id else "Initial assistant creation"
+            f"Initial creation from template '{template_id}'"
+            if template_id
+            else "Initial assistant creation"
         )
         v1 = AssistantVersion(
             id=uuid.uuid4(),
@@ -209,7 +211,10 @@ class AssistantRepository(TenantScopedRepository[Assistant]):
         if response_style is not None and response_style != assistant.response_style:
             assistant.response_style = response_style
             changed = True
-        if uncertainty_behavior is not None and uncertainty_behavior != assistant.uncertainty_behavior:
+        if (
+            uncertainty_behavior is not None
+            and uncertainty_behavior != assistant.uncertainty_behavior
+        ):
             assistant.uncertainty_behavior = uncertainty_behavior
             changed = True
         if citation_style is not None and citation_style != assistant.citation_style:
@@ -270,7 +275,9 @@ class AssistantRepository(TenantScopedRepository[Assistant]):
                     valid_ids = set((await self.session.execute(valid_kb_stmt)).scalars().all())
                     invalid_ids = set(knowledge_base_ids) - valid_ids
                     if invalid_ids:
-                        raise ValueError(f"Knowledge bases not found in this workspace: {invalid_ids}")
+                        raise ValueError(
+                            f"Knowledge bases not found in this workspace: {invalid_ids}"
+                        )
 
                 del_stmt = delete(AssistantKnowledgeBase).where(
                     AssistantKnowledgeBase.assistant_id == assistant.id,

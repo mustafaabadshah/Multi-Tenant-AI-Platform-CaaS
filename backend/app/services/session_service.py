@@ -69,7 +69,9 @@ class SessionService:
         now = datetime.now(UTC)
 
         # 1. Check if token matches a previously rotated token (REPLAY ATTACK!)
-        replay_stmt = select(AuthSession).where(AuthSession.previous_refresh_token_hash == token_hash)
+        replay_stmt = select(AuthSession).where(
+            AuthSession.previous_refresh_token_hash == token_hash
+        )
         replay_res = await self.session.execute(replay_stmt)
         compromised_session = replay_res.scalar_one_or_none()
 
@@ -113,7 +115,10 @@ class SessionService:
                     user_stmt = select(User).where(User.id == user_id)
                     user = (await self.session.execute(user_stmt)).scalar_one_or_none()
                     if user and user.status == UserStatus.ACTIVE.value:
-                        logger.info("Migrated legacy stateless refresh token to durable session for user %s", user_id)
+                        logger.info(
+                            "Migrated legacy stateless refresh token to durable session for user %s",
+                            user_id,
+                        )
                         return await self.create_session(user_id, user_agent, ip_address)
                 except Exception:
                     pass

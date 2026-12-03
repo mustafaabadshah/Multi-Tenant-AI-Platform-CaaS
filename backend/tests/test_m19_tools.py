@@ -21,7 +21,16 @@ from app.services.tools.ssrf import SSRFSecurityError, validate_outbound_url
 def _mock_dns_resolver(host, port=None, *args, **kwargs):
     """Simulate DNS resolution: local/private IPs return themselves, synthetic domains return public IP."""
     h = str(host).lower().strip()
-    if h in ("127.0.0.1", "localhost", "127.0.0.2", "0.0.0.0", "10.0.0.1", "172.16.0.1", "192.168.1.1", "169.254.169.254"):
+    if h in (
+        "127.0.0.1",
+        "localhost",
+        "127.0.0.2",
+        "0.0.0.0",
+        "10.0.0.1",
+        "172.16.0.1",
+        "192.168.1.1",
+        "169.254.169.254",
+    ):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (h, port or 0))]
     # Public IP for example.com
     return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
@@ -38,9 +47,9 @@ def test_ssrf_security_boundary_blocks_dangerous_targets():
         "http://172.16.0.1/metrics",
         "http://192.168.1.1/router",
         "http://169.254.169.254/latest/meta-data/",  # Cloud metadata
-        "http://admin:secret@trusted-api.com/v1",   # Credential in URL
-        "ftp://example.com/file",                  # Non-HTTP/HTTPS
-        "file:///etc/passwd",                      # File protocol
+        "http://admin:secret@trusted-api.com/v1",  # Credential in URL
+        "ftp://example.com/file",  # Non-HTTP/HTTPS
+        "file:///etc/passwd",  # File protocol
     ]
 
     with patch("socket.getaddrinfo", side_effect=_mock_dns_resolver):
@@ -126,7 +135,9 @@ async def test_group_membership_lifecycle_and_cross_tenant_isolation(
     group_repo_b = GroupRepository(db_session, tenant_b.id)
 
     # 1. Create a group in Tenant A
-    group_a = await group_repo_a.create(name="AI Platform Engineers", description="Engineering team")
+    group_a = await group_repo_a.create(
+        name="AI Platform Engineers", description="Engineering team"
+    )
     assert group_a.id is not None
 
     # 2. Add valid Tenant A member to Group A
@@ -157,9 +168,7 @@ async def test_group_membership_lifecycle_and_cross_tenant_isolation(
 
 
 @pytest.mark.asyncio
-async def test_tool_registry_builtin_and_custom_tools(
-    seed_data: dict, db_session: AsyncSession
-):
+async def test_tool_registry_builtin_and_custom_tools(seed_data: dict, db_session: AsyncSession):
     """Verify tool discovery, custom HTTP registration, and cross-tenant isolation in ToolRegistryService."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
@@ -213,7 +222,6 @@ async def test_tool_registry_builtin_and_custom_tools(
             exec_res = await svc_a.execute_tool(str(custom_tool.id), {"customer_id": "cust_123"})
             assert exec_res["status_code"] == 200
             assert exec_res["data"]["tier"] == "Enterprise"
-
 
 
 @pytest.mark.asyncio

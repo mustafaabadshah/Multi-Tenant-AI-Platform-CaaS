@@ -1,7 +1,7 @@
 """M28.10.1 Phase 3 & 4: Full Citation Lifecycle & Relevance Filter Hardening Suite."""
 
 import uuid
-import pytest
+
 from app.assistant_runtime.runtime import filter_substantive_relevance
 from app.vectorstores.base import VectorSearchResult
 

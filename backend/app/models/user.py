@@ -32,4 +32,3 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     auth_sessions: Mapped[list["AuthSession"]] = relationship(
         "AuthSession", back_populates="user", cascade="all, delete-orphan"
     )
-

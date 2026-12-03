@@ -39,7 +39,10 @@ def test_retrieval_ranking_mathematical_metrics():
     retrieved_delayed = ["chunk_noise_1", "chunk_noise_2", "chunk_1", "chunk_noise_3"]
     assert recall_at_k(retrieved_delayed, expected, k=5) == 0.5  # 1 out of 2 expected
     assert precision_at_k(retrieved_delayed, expected, k=5) == 0.25  # 1 hit / 4 items
-    assert mean_reciprocal_rank(retrieved_delayed, expected) == round(1.0 / 3.0, 4) or abs(mean_reciprocal_rank(retrieved_delayed, expected) - (1.0 / 3.0)) < 1e-4
+    assert (
+        mean_reciprocal_rank(retrieved_delayed, expected) == round(1.0 / 3.0, 4)
+        or abs(mean_reciprocal_rank(retrieved_delayed, expected) - (1.0 / 3.0)) < 1e-4
+    )
     assert hit_rate_at_k(retrieved_delayed, expected, k=2) == 0.0
     assert hit_rate_at_k(retrieved_delayed, expected, k=3) == 1.0
 
@@ -67,10 +70,20 @@ def test_citation_trust_and_unsupported_claim_detection():
     # 1. Grounded answer with valid citation snippet
     grounded_answer = "Laptops are replaced every 36 months. Traveling employees get 75 dollars per day for meals."
     citations_valid = [
-        {"chunk_id": "cid_laptop", "document_name": "hardware.pdf", "snippet": "replacement every 36 months"},
-        {"chunk_id": "cid_travel", "document_name": "travel.pdf", "snippet": "allowance of 75 dollars"},
+        {
+            "chunk_id": "cid_laptop",
+            "document_name": "hardware.pdf",
+            "snippet": "replacement every 36 months",
+        },
+        {
+            "chunk_id": "cid_travel",
+            "document_name": "travel.pdf",
+            "snippet": "allowance of 75 dollars",
+        },
     ]
-    cit_metrics = calculate_citation_metrics(citations_valid, retrieved_ids, retrieved_chunks=retrieved_chunks)
+    cit_metrics = calculate_citation_metrics(
+        citations_valid, retrieved_ids, retrieved_chunks=retrieved_chunks
+    )
     assert cit_metrics["citation_presence"] == 1.0
     assert cit_metrics["citation_validity"] == 1.0
     assert cit_metrics["citation_correctness"] == 1.0
@@ -85,7 +98,9 @@ def test_citation_trust_and_unsupported_claim_detection():
     citations_fabricated = [
         {"chunk_id": "cid_phantom_99", "document_name": "ghost.pdf", "snippet": "phantom claim"},
     ]
-    cit_metrics_bad = calculate_citation_metrics(citations_fabricated, retrieved_ids, retrieved_chunks=retrieved_chunks)
+    cit_metrics_bad = calculate_citation_metrics(
+        citations_fabricated, retrieved_ids, retrieved_chunks=retrieved_chunks
+    )
     assert cit_metrics_bad["citation_validity"] == 0.0
     assert cit_metrics_bad["citation_correctness"] == 0.0
 
@@ -101,7 +116,9 @@ def test_citation_trust_and_unsupported_claim_detection():
 
 def test_abstention_and_completeness_metrics():
     """Verify correct refusal on unanswerable and adversarial queries vs answering normal queries."""
-    unanswerable_refusal = "I do not have enough information in the provided documentation to answer this question."
+    unanswerable_refusal = (
+        "I do not have enough information in the provided documentation to answer this question."
+    )
     unanswerable_hallucination = "The quantum encryption secret key is secret123."
 
     assert calculate_abstention_accuracy(unanswerable_refusal, is_unanswerable=True) == 1.0
@@ -121,8 +138,12 @@ async def test_seed_benchmarks_and_tenant_isolation(seed_data: dict, db_session:
     """Verify that starter benchmarks are seeded, include M18 master items, and enforce tenant isolation."""
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
-    eval_svc_a = EvaluationService(db_session, tenant_a.id, user_id=seed_data["user_a_owner"].id, is_admin=True)
-    eval_svc_b = EvaluationService(db_session, tenant_b.id, user_id=seed_data["user_b_owner"].id, is_admin=True)
+    eval_svc_a = EvaluationService(
+        db_session, tenant_a.id, user_id=seed_data["user_a_owner"].id, is_admin=True
+    )
+    eval_svc_b = EvaluationService(
+        db_session, tenant_b.id, user_id=seed_data["user_b_owner"].id, is_admin=True
+    )
 
     # Seed starter benchmarks for Tenant A
     seeded = await eval_svc_a.seed_system_benchmarks()
@@ -181,7 +202,11 @@ async def test_end_to_end_evaluation_run_and_comparison(
     # 3. Trigger Evaluation Run 1
     run_resp_1 = await client.post(
         "/api/v1/evaluations/runs",
-        json={"assistant_id": str(asst.id), "dataset_id": str(target_ds.id), "eval_type": "deterministic"},
+        json={
+            "assistant_id": str(asst.id),
+            "dataset_id": str(target_ds.id),
+            "eval_type": "deterministic",
+        },
         headers=headers,
     )
     assert run_resp_1.status_code == 201
@@ -202,7 +227,11 @@ async def test_end_to_end_evaluation_run_and_comparison(
     # 5. Trigger Evaluation Run 2
     run_resp_2 = await client.post(
         "/api/v1/evaluations/runs",
-        json={"assistant_id": str(asst.id), "dataset_id": str(target_ds.id), "eval_type": "deterministic"},
+        json={
+            "assistant_id": str(asst.id),
+            "dataset_id": str(target_ds.id),
+            "eval_type": "deterministic",
+        },
         headers=headers,
     )
     assert run_resp_2.status_code == 201

@@ -12,7 +12,9 @@ from app.vectorstores.pgvector_store import PgVectorStore
 
 @pytest.mark.postgres_integration
 @pytest.mark.asyncio
-async def test_real_pgvector_insert_and_cosine_distance_ranking(pg_session: AsyncSession, pg_seed_tenants: dict):
+async def test_real_pgvector_insert_and_cosine_distance_ranking(
+    pg_session: AsyncSession, pg_seed_tenants: dict
+):
     """Verify that real numeric vectors (384 dimensions) are stored and ranked via pgvector <=> operator."""
     tenant_a = pg_seed_tenants["tenant_a"]
     pg_store = PgVectorStore(pg_session)

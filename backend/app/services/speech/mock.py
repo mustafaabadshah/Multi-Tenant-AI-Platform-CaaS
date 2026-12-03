@@ -26,11 +26,11 @@ def create_mock_wav(duration_seconds: float = 1.0, sample_rate: int = 16000) -> 
     # fmt subchunk (16 bytes PCM)
     header.extend(b"fmt ")
     header.extend(struct.pack("<I", 16))  # Subchunk1Size
-    header.extend(struct.pack("<H", 1))   # AudioFormat (1 = PCM)
-    header.extend(struct.pack("<H", 1))   # NumChannels (1 = Mono)
+    header.extend(struct.pack("<H", 1))  # AudioFormat (1 = PCM)
+    header.extend(struct.pack("<H", 1))  # NumChannels (1 = Mono)
     header.extend(struct.pack("<I", sample_rate))  # SampleRate
     header.extend(struct.pack("<I", sample_rate * 2))  # ByteRate
-    header.extend(struct.pack("<H", 2))   # BlockAlign
+    header.extend(struct.pack("<H", 2))  # BlockAlign
     header.extend(struct.pack("<H", 16))  # BitsPerSample
 
     # data subchunk

@@ -6,7 +6,6 @@ WebContentExtractor while stripping scripts, styles, and navigation boilerplate.
 
 import re
 import time
-from typing import Any
 
 from app.parsers.base import (
     DocumentParser,
@@ -121,7 +120,10 @@ class HTMLParser(DocumentParser):
 
         if not cleaned_markdown:
             from app.services.ingestion.limits import UnparseableDocumentError
-            raise UnparseableDocumentError(f"HTML document '{filename}' contains no readable or extractable text content.")
+
+            raise UnparseableDocumentError(
+                f"HTML document '{filename}' contains no readable or extractable text content."
+            )
 
         title = extracted.get("title") or filename
         description = extracted.get("description", "")

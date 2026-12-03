@@ -6,10 +6,56 @@ from typing import Any, Optional, Sequence
 
 # Common stop words for token-level overlap
 STOP_WORDS = {
-    "a", "an", "the", "and", "or", "in", "on", "at", "to", "for", "with", "by", "from",
-    "is", "are", "was", "were", "be", "been", "being", "have", "has", "had", "do", "does",
-    "did", "it", "this", "that", "these", "those", "i", "you", "he", "she", "we", "they",
-    "of", "as", "if", "but", "so", "than", "which", "who", "what", "where", "when", "why", "how"
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "with",
+    "by",
+    "from",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "it",
+    "this",
+    "that",
+    "these",
+    "those",
+    "i",
+    "you",
+    "he",
+    "she",
+    "we",
+    "they",
+    "of",
+    "as",
+    "if",
+    "but",
+    "so",
+    "than",
+    "which",
+    "who",
+    "what",
+    "where",
+    "when",
+    "why",
+    "how",
 }
 
 REFUSAL_PATTERNS = [
@@ -34,7 +80,9 @@ def tokenize(text: str) -> list[str]:
     return [w for w in words if w not in STOP_WORDS and len(w) > 1]
 
 
-def recall_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5) -> float:
+def recall_at_k(
+    retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5
+) -> float:
     """Calculate Recall@K: proportion of expected ground-truth chunks retrieved in top K."""
     if not expected_chunk_ids:
         # If no specific chunks were expected (e.g. general query or unanswerable)
@@ -45,7 +93,9 @@ def recall_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence
     return float(hits) / float(len(expected_chunk_ids))
 
 
-def precision_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5) -> float:
+def precision_at_k(
+    retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5
+) -> float:
     """Calculate Precision@K: proportion of top K retrieved chunks that are relevant."""
     if not retrieved_chunk_ids or k <= 0:
         return 0.0
@@ -57,7 +107,9 @@ def precision_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Seque
     return float(hits) / float(len(top_k))
 
 
-def mean_reciprocal_rank(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str]) -> float:
+def mean_reciprocal_rank(
+    retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str]
+) -> float:
     """Calculate Reciprocal Rank (1 / rank of first relevant chunk)."""
     if not expected_chunk_ids:
         return 1.0 if not retrieved_chunk_ids else 0.5
@@ -68,14 +120,18 @@ def mean_reciprocal_rank(retrieved_chunk_ids: Sequence[str], expected_chunk_ids:
     return 0.0
 
 
-def hit_rate_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5) -> float:
+def hit_rate_at_k(
+    retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5
+) -> float:
     """Calculate Hit Rate@K: 1.0 if at least one relevant chunk is in top K, else 0.0."""
     if not expected_chunk_ids:
         return 1.0
     return 1.0 if any(cid in expected_chunk_ids for cid in retrieved_chunk_ids[:k]) else 0.0
 
 
-def ndcg_at_k(retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5) -> float:
+def ndcg_at_k(
+    retrieved_chunk_ids: Sequence[str], expected_chunk_ids: Sequence[str], k: int = 5
+) -> float:
     """Calculate Normalized Discounted Cumulative Gain at K with binary relevance."""
     if not expected_chunk_ids:
         return 1.0
@@ -192,7 +248,9 @@ def calculate_citation_metrics(
 
         # Check citation correctness: snippet must actually match retrieved content
         if is_valid and snippet and cid_str in chunk_content_map:
-            if snippet in chunk_content_map[cid_str] or any(w in chunk_content_map[cid_str] for w in tokenize(snippet)[:5]):
+            if snippet in chunk_content_map[cid_str] or any(
+                w in chunk_content_map[cid_str] for w in tokenize(snippet)[:5]
+            ):
                 correct_count += 1
         elif is_valid:
             correct_count += 1
@@ -221,7 +279,9 @@ def calculate_context_relevance(question: str, retrieved_contexts: Sequence[str]
     return round(float(overlap) / float(len(q_tokens)), 4)
 
 
-def detect_unsupported_claims(generated_answer: str, retrieved_contexts: Sequence[str]) -> list[str]:
+def detect_unsupported_claims(
+    generated_answer: str, retrieved_contexts: Sequence[str]
+) -> list[str]:
     """Identify sentences in the generated answer that lack grounding in retrieved context."""
     if not generated_answer or not retrieved_contexts:
         return []
@@ -256,4 +316,3 @@ def calculate_answer_completeness(generated_answer: str, expected_answer: Option
     gen_tokens = set(tokenize(generated_answer))
     overlap = len(exp_tokens & gen_tokens)
     return round(float(overlap) / float(len(exp_tokens)), 4)
-

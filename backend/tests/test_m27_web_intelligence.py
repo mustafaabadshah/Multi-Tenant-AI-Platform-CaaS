@@ -1,29 +1,30 @@
 """M27 Web Intelligence Test Suite: SSRF Hardening, Content Extraction, Web Search & KB Integration."""
 
 import uuid
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.web.ssrf import (
-    validate_web_url,
-    SSRFSecurityError,
-)
-from app.services.web.extractor import WebContentExtractor
-from app.services.web.search import (
-    MockSearchProvider,
-    BraveSearchProvider,
-    WebSearchService,
-)
+from app.models.knowledge import Document, KnowledgeBase
+from app.models.tenant import Tenant
+from app.models.user import User
+from app.services.tools.builtin import BUILTIN_TOOL_DEFINITIONS
+from app.services.tools.registry import ToolRegistryService
 from app.services.web.context_store import (
     ConversationWebContextStore,
     WebPageContext,
 )
+from app.services.web.extractor import WebContentExtractor
 from app.services.web.kb_saver import WebKBSaveService, WebSaveMode
-from app.services.tools.builtin import BUILTIN_TOOL_DEFINITIONS
-from app.services.tools.registry import ToolRegistryService
-from app.models.tenant import Tenant
-from app.models.user import User
-from app.models.knowledge import KnowledgeBase, Document, DocumentChunk
+from app.services.web.search import (
+    BraveSearchProvider,
+    MockSearchProvider,
+    WebSearchService,
+)
+from app.services.web.ssrf import (
+    SSRFSecurityError,
+    validate_web_url,
+)
 
 
 @pytest.fixture
@@ -153,7 +154,9 @@ class TestWebContentExtraction:
         </body>
         </html>
         """
-        doc = WebContentExtractor.extract(html, source_url="https://www.w3schools.com/cpp/cpp_for_loop.asp")
+        doc = WebContentExtractor.extract(
+            html, source_url="https://www.w3schools.com/cpp/cpp_for_loop.asp"
+        )
 
         assert doc["status"] == "SUCCESS"
         assert doc["title"] == "C++ For Loop - W3Schools"
@@ -235,7 +238,9 @@ class TestSearchProviders:
     @pytest.mark.asyncio
     async def test_mock_search_provider_rag(self):
         provider = MockSearchProvider()
-        results = await provider.search("retrieval augmented generation developments", max_results=2)
+        results = await provider.search(
+            "retrieval augmented generation developments", max_results=2
+        )
         assert len(results) >= 1
         assert any("RAG" in r["title"] or "Retrieval" in r["title"] for r in results)
 
@@ -388,7 +393,9 @@ class TestWebKBSaveService:
     @pytest.mark.asyncio
     async def test_cross_tenant_kb_rejection(self, db_session: AsyncSession, setup_m27_environment):
         env = setup_m27_environment
-        other_tenant = Tenant(id=uuid.uuid4(), name="Other Org", slug=f"other-org-{uuid.uuid4().hex[:8]}")
+        other_tenant = Tenant(
+            id=uuid.uuid4(), name="Other Org", slug=f"other-org-{uuid.uuid4().hex[:8]}"
+        )
         db_session.add(other_tenant)
         other_kb = KnowledgeBase(
             id=uuid.uuid4(),
@@ -427,7 +434,9 @@ class TestAgenticWebTools:
         assert save_tool["risk_level"] == "WRITE"
 
     @pytest.mark.asyncio
-    async def test_tool_registry_web_search_execution(self, db_session: AsyncSession, setup_m27_environment):
+    async def test_tool_registry_web_search_execution(
+        self, db_session: AsyncSession, setup_m27_environment
+    ):
         env = setup_m27_environment
         registry = ToolRegistryService(db_session, env["tenant"].id, user_id=env["user"].id)
         result = await registry.execute_tool(
@@ -438,7 +447,9 @@ class TestAgenticWebTools:
         assert len(result["results"]) > 0
 
     @pytest.mark.asyncio
-    async def test_tool_registry_ssrf_blocking_in_web_read(self, db_session: AsyncSession, setup_m27_environment):
+    async def test_tool_registry_ssrf_blocking_in_web_read(
+        self, db_session: AsyncSession, setup_m27_environment
+    ):
         env = setup_m27_environment
         registry = ToolRegistryService(db_session, env["tenant"].id, user_id=env["user"].id)
         # Attempting to read 169.254.169.254 must return a blocked status

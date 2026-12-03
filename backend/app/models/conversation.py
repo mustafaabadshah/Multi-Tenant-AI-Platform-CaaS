@@ -149,7 +149,9 @@ class ConversationAttachment(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, Times
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
 
     # Relationships
-    conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="attachments")
+    conversation: Mapped["Conversation"] = relationship(
+        "Conversation", back_populates="attachments"
+    )
     chunks: Mapped[list["ConversationAttachmentChunk"]] = relationship(
         "ConversationAttachmentChunk",
         back_populates="attachment",
@@ -179,23 +181,25 @@ class ConversationAttachmentChunk(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, 
     page_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
 
-    attachment: Mapped["ConversationAttachment"] = relationship("ConversationAttachment", back_populates="chunks")
+    attachment: Mapped["ConversationAttachment"] = relationship(
+        "ConversationAttachment", back_populates="chunks"
+    )
 
 
 class VoicePreference(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     """User voice preference for STT/TTS interaction modes."""
 
     __tablename__ = "voice_preferences"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "user_id", name="uq_voice_pref_tenant_user"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id", name="uq_voice_pref_tenant_user"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    voice_mode: Mapped[str] = mapped_column(String(50), default="TEXT", nullable=False)  # TEXT, DICTATION, LISTEN, VOICE_CONVERSATION
+    voice_mode: Mapped[str] = mapped_column(
+        String(50), default="TEXT", nullable=False
+    )  # TEXT, DICTATION, LISTEN, VOICE_CONVERSATION
     auto_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     speech_rate: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     preferred_voice: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -206,9 +210,7 @@ class MessageFeedback(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMix
     """User rating and qualitative feedback on an assistant message."""
 
     __tablename__ = "message_feedback"
-    __table_args__ = (
-        UniqueConstraint("message_id", "user_id", name="uq_message_feedback_user"),
-    )
+    __table_args__ = (UniqueConstraint("message_id", "user_id", name="uq_message_feedback_user"),)
 
     conversation_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE"),
@@ -230,10 +232,14 @@ class MessageFeedback(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMix
         nullable=False,
         index=True,
     )
-    rating: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # THUMBS_UP, THUMBS_DOWN
+    rating: Mapped[str] = mapped_column(
+        String(20), nullable=False, index=True
+    )  # THUMBS_UP, THUMBS_DOWN
     category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
     comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="NEW", nullable=False, index=True)  # NEW, REVIEWED, ACTIONED, CLOSED
+    status: Mapped[str] = mapped_column(
+        String(20), default="NEW", nullable=False, index=True
+    )  # NEW, REVIEWED, ACTIONED, CLOSED
     admin_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Relationships
@@ -241,5 +247,3 @@ class MessageFeedback(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMix
     message: Mapped["Message"] = relationship("Message", back_populates="feedback")
     assistant: Mapped["Assistant"] = relationship("Assistant")
     user: Mapped["User"] = relationship("User")
-
-

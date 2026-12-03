@@ -1,6 +1,5 @@
 """Endpoints for discovering and validating embedding providers."""
 
-
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.deps import TenantContext, require_permission

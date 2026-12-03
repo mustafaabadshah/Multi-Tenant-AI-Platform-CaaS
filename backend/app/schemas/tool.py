@@ -1,6 +1,5 @@
 """Pydantic v2 schemas for the Tool Registry and Execution."""
 
-from datetime import datetime
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,8 +11,12 @@ class ToolCreateRequest(BaseModel):
     description: Optional[str] = Field(default=None, max_length=1000)
     endpoint_url: str = Field(..., min_length=8, max_length=2000)
     method: str = Field(default="POST", pattern=r"^(GET|POST|PUT|PATCH|DELETE)$")
-    input_schema: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
-    output_schema: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
+    input_schema: dict[str, Any] = Field(
+        default_factory=lambda: {"type": "object", "properties": {}}
+    )
+    output_schema: dict[str, Any] = Field(
+        default_factory=lambda: {"type": "object", "properties": {}}
+    )
     headers: dict[str, str] = Field(default_factory=dict)
     risk_level: str = Field(default="READ_ONLY", pattern=r"^(READ_ONLY|WRITE|HIGH_RISK)$")
     requires_approval: bool = Field(default=False)

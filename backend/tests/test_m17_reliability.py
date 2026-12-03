@@ -52,7 +52,9 @@ async def test_durable_quota_reservation_lifecycle(seed_data: dict, db_session: 
     # 4. Release res_2 asynchronously
     await quota_svc.release_reservation_async(res_2)
     clean_id_2 = uuid.UUID(res_2.removeprefix("res_"))
-    db_res_2 = (await db_session.execute(select(QuotaReservation).where(QuotaReservation.id == clean_id_2))).scalar_one()
+    db_res_2 = (
+        await db_session.execute(select(QuotaReservation).where(QuotaReservation.id == clean_id_2))
+    ).scalar_one()
     assert db_res_2.status == "RELEASED"
 
     # Now the 3,000 reservation succeeds (4,000 + 3,000 = 7,000 <= 10,000)
@@ -129,12 +131,16 @@ async def test_observability_postgresql_authoritative_no_fallback(
     assert resp.json() == []
 
     # 2. Detail for non-existent trace returns 404
-    detail_resp = await client.get("/api/v1/observability/traces/tr_nonexistent_12345", headers=headers_owner)
+    detail_resp = await client.get(
+        "/api/v1/observability/traces/tr_nonexistent_12345", headers=headers_owner
+    )
     assert detail_resp.status_code == 404
     assert "Trace not found" in detail_resp.json()["detail"]
 
     # 3. Metrics for empty tenant returns zeroed stats
-    metrics_resp = await client.get("/api/v1/observability/metrics?period=24h", headers=headers_owner)
+    metrics_resp = await client.get(
+        "/api/v1/observability/metrics?period=24h", headers=headers_owner
+    )
     assert metrics_resp.status_code == 200
     metrics = metrics_resp.json()
     assert metrics["total_requests"] == 0
@@ -194,7 +200,9 @@ async def test_observability_cancellation_separation_and_metrics_aggregation(
     await db_session.commit()
 
     # Query metrics
-    metrics_resp = await client.get("/api/v1/observability/metrics?period=24h", headers=headers_owner)
+    metrics_resp = await client.get(
+        "/api/v1/observability/metrics?period=24h", headers=headers_owner
+    )
     assert metrics_resp.status_code == 200
     m = metrics_resp.json()
     assert m["total_requests"] == 3
@@ -207,11 +215,15 @@ async def test_observability_cancellation_separation_and_metrics_aggregation(
     assert m["estimated_cost_usd"] == 0.018
 
     # Test pagination parameters (limit, offset)
-    traces_page1 = await client.get("/api/v1/observability/traces?limit=2&offset=0", headers=headers_owner)
+    traces_page1 = await client.get(
+        "/api/v1/observability/traces?limit=2&offset=0", headers=headers_owner
+    )
     assert traces_page1.status_code == 200
     assert len(traces_page1.json()) == 2
 
-    traces_page2 = await client.get("/api/v1/observability/traces?limit=2&offset=2", headers=headers_owner)
+    traces_page2 = await client.get(
+        "/api/v1/observability/traces?limit=2&offset=2", headers=headers_owner
+    )
     assert traces_page2.status_code == 200
     assert len(traces_page2.json()) == 1
 

@@ -18,8 +18,8 @@ from app.models.provider import ProviderUsageLog
 logger = logging.getLogger("mmaip.services.quota")
 
 DEFAULT_MONTHLY_TOKEN_LIMIT = 10_000_000  # 10M tokens
-DEFAULT_DAILY_REQUEST_LIMIT = 2_000       # 2000 requests/day
-RESERVATION_EXPIRATION_SECONDS = 300      # 5 minutes
+DEFAULT_DAILY_REQUEST_LIMIT = 2_000  # 2000 requests/day
+RESERVATION_EXPIRATION_SECONDS = 300  # 5 minutes
 
 # Thread-safe in-flight active reservations tracking
 _active_reservations: dict[str, dict[str, Any]] = {}
@@ -124,40 +124,31 @@ class QuotaService:
 
         # 3. Monthly token usage check from ProviderUsageLog
         start_of_month = datetime(now.year, now.month, 1, tzinfo=UTC)
-        tokens_stmt = (
-            select(func.coalesce(func.sum(ProviderUsageLog.total_tokens), 0))
-            .where(
-                ProviderUsageLog.tenant_id == self.tenant_id,
-                ProviderUsageLog.created_at >= start_of_month,
-            )
+        tokens_stmt = select(func.coalesce(func.sum(ProviderUsageLog.total_tokens), 0)).where(
+            ProviderUsageLog.tenant_id == self.tenant_id,
+            ProviderUsageLog.created_at >= start_of_month,
         )
         tokens_used_res = await self.session.execute(tokens_stmt)
         current_monthly_tokens = int(tokens_used_res.scalar_one())
 
         # 4. Daily request limit check from ProviderUsageLog
         start_of_day = datetime(now.year, now.month, now.day, tzinfo=UTC)
-        requests_stmt = (
-            select(func.count(ProviderUsageLog.id))
-            .where(
-                ProviderUsageLog.tenant_id == self.tenant_id,
-                ProviderUsageLog.created_at >= start_of_day,
-            )
+        requests_stmt = select(func.count(ProviderUsageLog.id)).where(
+            ProviderUsageLog.tenant_id == self.tenant_id,
+            ProviderUsageLog.created_at >= start_of_day,
         )
         req_res = await self.session.execute(requests_stmt)
         today_requests = int(req_res.scalar_one())
         daily_limit = getattr(quota, "daily_request_limit", DEFAULT_DAILY_REQUEST_LIMIT)
 
         # 5. Query active durable reservations from DB
-        active_res_stmt = (
-            select(
-                func.coalesce(func.sum(QuotaReservation.tokens_reserved), 0),
-                func.count(QuotaReservation.id),
-            )
-            .where(
-                QuotaReservation.tenant_id == self.tenant_id,
-                QuotaReservation.status == "ACTIVE",
-                QuotaReservation.expires_at >= now,
-            )
+        active_res_stmt = select(
+            func.coalesce(func.sum(QuotaReservation.tokens_reserved), 0),
+            func.count(QuotaReservation.id),
+        ).where(
+            QuotaReservation.tenant_id == self.tenant_id,
+            QuotaReservation.status == "ACTIVE",
+            QuotaReservation.expires_at >= now,
         )
         active_res_row = (await self.session.execute(active_res_stmt)).one()
         db_in_flight_tokens = int(active_res_row[0])
@@ -166,7 +157,11 @@ class QuotaService:
         # Also blend in-process memory reservations if uncommitted
         with _reservations_lock:
             curr_time = time.time()
-            stale = [k for k, v in _active_reservations.items() if curr_time - v.get("created_at", 0) > RESERVATION_EXPIRATION_SECONDS]
+            stale = [
+                k
+                for k, v in _active_reservations.items()
+                if curr_time - v.get("created_at", 0) > RESERVATION_EXPIRATION_SECONDS
+            ]
             for s in stale:
                 _active_reservations.pop(s, None)
             mem_in_flight_tokens = sum(
@@ -180,7 +175,9 @@ class QuotaService:
         in_flight_requests = max(db_in_flight_requests, mem_in_flight_requests)
 
         # Check monthly token capacity
-        if (current_monthly_tokens + in_flight_tokens + estimated_tokens) > quota.monthly_token_limit:
+        if (
+            current_monthly_tokens + in_flight_tokens + estimated_tokens
+        ) > quota.monthly_token_limit:
             logger.warning(
                 f"Tenant {self.tenant_id} exceeded monthly token quota (including in-flight): "
                 f"{current_monthly_tokens + in_flight_tokens}/{quota.monthly_token_limit} tokens"
@@ -364,7 +361,9 @@ class QuotaService:
         ]
 
         daily_limit = getattr(quota, "daily_request_limit", DEFAULT_DAILY_REQUEST_LIMIT)
-        pct_used = (month_total / quota.monthly_token_limit * 100) if quota.monthly_token_limit > 0 else 0
+        pct_used = (
+            (month_total / quota.monthly_token_limit * 100) if quota.monthly_token_limit > 0 else 0
+        )
 
         # Storage calculation (Knowledge Base documents + conversation attachments)
         doc_stmt = select(

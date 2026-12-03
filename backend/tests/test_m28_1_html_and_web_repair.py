@@ -1,13 +1,14 @@
 """Unit and integration tests for M28.1 Web Reader Repair, HTML Ingestion, and Citation Grounding."""
 
-import pytest
 import re
-from app.parsers.html import HTMLParser
-from app.parsers.registry import ParserRegistry, get_parser_registry
-from app.services.ingestion.limits import PERMANENT_INGESTION_ERRORS, IngestionLimitExceededError
-from app.assistant_runtime.context import build_rag_context
-from app.vectorstores.base import VectorSearchResult
 
+import pytest
+
+from app.assistant_runtime.context import build_rag_context
+from app.parsers.html import HTMLParser
+from app.parsers.registry import ParserRegistry
+from app.services.ingestion.limits import PERMANENT_INGESTION_ERRORS
+from app.vectorstores.base import VectorSearchResult
 
 # ---------------------------------------------------------------------------
 # Problem B: HTML Ingestion & Extraction Tests
@@ -95,7 +96,8 @@ def test_parser_registry_resolves_html_with_octet_stream_mime():
 
 def test_ingestion_permanent_error_classification():
     """Verify typed errors (UnsupportedFormatError, UnparseableDocumentError) are in PERMANENT_INGESTION_ERRORS, preventing retry loops on bad files while allowing transient bugs to retry."""
-    from app.services.ingestion.limits import UnsupportedFormatError, UnparseableDocumentError
+    from app.services.ingestion.limits import UnparseableDocumentError, UnsupportedFormatError
+
     assert UnsupportedFormatError in PERMANENT_INGESTION_ERRORS
     assert UnparseableDocumentError in PERMANENT_INGESTION_ERRORS
     err = UnsupportedFormatError("Unsupported document format: extension '.unknown'")
@@ -116,10 +118,11 @@ async def test_empty_html_raises_permanent_value_error():
 # Problem A & C: Web Preflight, Grounding & Citation Filtering Tests
 # ---------------------------------------------------------------------------
 
+
 def test_url_extraction_pattern():
     """Verify URL detection correctly captures public web URLs from user prompts."""
     url_pattern = re.compile(r"https?://[^\s<>\"'()]+")
-    
+
     prompt_1 = "https://www.w3schools.com/cpp/cpp_for_loop.asp read this for knowledge using tool"
     urls_1 = url_pattern.findall(prompt_1)
     assert len(urls_1) == 1
@@ -143,7 +146,10 @@ def test_citation_grounding_prunes_unrelated_pdf_chunks():
         knowledge_base_id=None,
         content="The C++ for loop executes a block of code a specific number of times.",
         score=0.95,
-        metadata={"source_type": "web", "source_url": "https://www.w3schools.com/cpp/cpp_for_loop.asp"},
+        metadata={
+            "source_type": "web",
+            "source_url": "https://www.w3schools.com/cpp/cpp_for_loop.asp",
+        },
     )
 
     unrelated_solar_chunk = VectorSearchResult(
@@ -153,7 +159,11 @@ def test_citation_grounding_prunes_unrelated_pdf_chunks():
         knowledge_base_id="kb-solar-id",
         content="Global horizontal irradiance (GHI) measurement and direct normal irradiance.",
         score=0.48,  # Low score from matching 'knowledge' or generic terms
-        metadata={"source_type": "document", "source_name": "Solar Irradiance.pdf", "page_number": 3},
+        metadata={
+            "source_type": "document",
+            "source_name": "Solar Irradiance.pdf",
+            "page_number": 3,
+        },
     )
 
     explicit_web_chunks = [web_chunk]
@@ -161,8 +171,7 @@ def test_citation_grounding_prunes_unrelated_pdf_chunks():
 
     # Apply M28.1 grounding filter
     filtered_results = explicit_web_chunks + [
-        r for r in raw_retrieved
-        if (r.score is not None and r.score >= 0.70)
+        r for r in raw_retrieved if (r.score is not None and r.score >= 0.70)
     ]
 
     # Verify: only web_chunk is kept, unrelated solar chunk is discarded
@@ -174,7 +183,7 @@ def test_citation_grounding_prunes_unrelated_pdf_chunks():
 def test_build_rag_context_anti_refusal_notice():
     """Verify build_rag_context injects anti-refusal system instructions when web_notice is provided."""
     web_notice = "WEB NOTICE: The user provided https://example.com/cpp. The content was retrieved."
-    
+
     messages, citations = build_rag_context(
         system_prompt="You are a helpful assistant.",
         conversation_history=[],
@@ -193,9 +202,10 @@ def test_build_rag_context_anti_refusal_notice():
 # M28.2: Hardened SSRF & Connection-Level Defense Tests
 # ---------------------------------------------------------------------------
 
+
 def test_ssrf_blocks_forbidden_destinations():
     """Verify SSRF validation rejects localhost, loopback, private IPs, and cloud metadata."""
-    from app.services.web.ssrf import validate_web_url, SSRFSecurityError
+    from app.services.web.ssrf import SSRFSecurityError, validate_web_url
 
     forbidden_urls = [
         "https://127.0.0.1/admin",
@@ -216,7 +226,6 @@ def test_ssrf_blocks_forbidden_destinations():
 @pytest.mark.asyncio
 async def test_ssrf_connection_level_backend_blocks_private_peer():
     """Verify SSRFSafeNetworkBackend refuses connection to private/loopback peer IP."""
-    import httpcore
     from app.services.web.ssrf import SSRFSafeNetworkBackend, SSRFSecurityError
 
     backend = SSRFSafeNetworkBackend(allow_http_for_testing=False)
@@ -270,15 +279,28 @@ def test_source_aware_grounding_retains_comparison_only_when_requested():
 
     # Case A: User only asked about webpage
     user_msg_page_only = "Explain this webpage https://example.com/page"
-    wants_comp_a = any(w in user_msg_page_only.lower() for w in ("document", "file", "kb", "knowledge base", "compare", "pdf", "both"))
-    results_a = explicit_web + [r for r in retrieved if (r.score is not None and r.score >= 0.70)] if wants_comp_a else explicit_web
+    wants_comp_a = any(
+        w in user_msg_page_only.lower()
+        for w in ("document", "file", "kb", "knowledge base", "compare", "pdf", "both")
+    )
+    results_a = (
+        explicit_web + [r for r in retrieved if (r.score is not None and r.score >= 0.70)]
+        if wants_comp_a
+        else explicit_web
+    )
     assert len(results_a) == 1
     assert results_a[0].document_title == "Web Page"
 
     # Case B: User explicitly requested comparison
     user_msg_compare = "Compare this webpage https://example.com/page with my document policy"
-    wants_comp_b = any(w in user_msg_compare.lower() for w in ("document", "file", "kb", "knowledge base", "compare", "pdf", "both"))
-    results_b = explicit_web + [r for r in retrieved if (r.score is not None and r.score >= 0.70)] if wants_comp_b else explicit_web
+    wants_comp_b = any(
+        w in user_msg_compare.lower()
+        for w in ("document", "file", "kb", "knowledge base", "compare", "pdf", "both")
+    )
+    results_b = (
+        explicit_web + [r for r in retrieved if (r.score is not None and r.score >= 0.70)]
+        if wants_comp_b
+        else explicit_web
+    )
     assert len(results_b) == 2
     assert {r.document_title for r in results_b} == {"Web Page", "Company Internal Policy.pdf"}
-

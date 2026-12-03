@@ -154,7 +154,22 @@ class SpeechService:
     def get_supported_voices(self) -> list[dict]:
         """Return inventory of available speech voices across supported engines."""
         return [
-            {"id": "browser-default", "name": "Browser Default Voice", "provider": "browser", "lang": "en-US"},
-            {"id": "mock-natural-en", "name": "Mock Natural English", "provider": "system", "lang": "en-US"},
-            {"id": "mock-natural-ur", "name": "Mock Urdu Speaker", "provider": "system", "lang": "ur-PK"},
+            {
+                "id": "browser-default",
+                "name": "Browser Default Voice",
+                "provider": "browser",
+                "lang": "en-US",
+            },
+            {
+                "id": "mock-natural-en",
+                "name": "Mock Natural English",
+                "provider": "system",
+                "lang": "en-US",
+            },
+            {
+                "id": "mock-natural-ur",
+                "name": "Mock Urdu Speaker",
+                "provider": "system",
+                "lang": "ur-PK",
+            },
         ]

@@ -373,7 +373,9 @@ class ObservabilityTracer:
                 "by_error_category": {},
             }
 
-        completed_latencies = [t.total_duration_ms for t in traces if t.total_duration_ms is not None]
+        completed_latencies = [
+            t.total_duration_ms for t in traces if t.total_duration_ms is not None
+        ]
         ttfts = [t.ttft_ms for t in traces if t.ttft_ms is not None]
         errors = sum(1 for t in traces if t.status in ("FAILED", "CANCELLED"))
         tokens = sum(t.total_tokens for t in traces)
@@ -414,7 +416,9 @@ class ObservabilityTracer:
             "by_error_category": by_error_cat,
         }
 
-    async def persist_to_database(self, trace: AssistantTrace, session: Optional[AsyncSession] = None):
+    async def persist_to_database(
+        self, trace: AssistantTrace, session: Optional[AsyncSession] = None
+    ):
         """Asynchronously persist an AssistantTrace to the request_traces table."""
         from app.database.session import async_session_maker
         from app.models.trace import RequestTrace

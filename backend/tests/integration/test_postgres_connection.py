@@ -44,12 +44,8 @@ async def test_pgvector_extension_loaded_and_functional(pg_session: AsyncSession
 @pytest.mark.asyncio
 async def test_transaction_rollback_and_commit_behavior(pg_session: AsyncSession):
     """Verify transaction isolation and clean rollback on the real PostgreSQL engine."""
-    await pg_session.execute(
-        text("CREATE TEMP TABLE test_m05_trans (id INT, val TEXT);")
-    )
-    await pg_session.execute(
-        text("INSERT INTO test_m05_trans VALUES (1, 'initial');")
-    )
+    await pg_session.execute(text("CREATE TEMP TABLE test_m05_trans (id INT, val TEXT);"))
+    await pg_session.execute(text("INSERT INTO test_m05_trans VALUES (1, 'initial');"))
     # Check inserted
     count = (await pg_session.execute(text("SELECT count(*) FROM test_m05_trans;"))).scalar_one()
     assert count == 1

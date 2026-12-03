@@ -34,7 +34,13 @@ PERMITTED_SOURCE_DB = "m05_integration"
 PERMITTED_RESTORE_DB = "m05_restore_drill_disposable"
 
 
-def get_engine_for_db(db_name: str, host: str = "127.0.0.1", port: int = 55432, user: str = "m05_test", password: str = "m05_test_password_secure_local"):
+def get_engine_for_db(
+    db_name: str,
+    host: str = "127.0.0.1",
+    port: int = 55432,
+    user: str = "m05_test",
+    password: str = "m05_test_password_secure_local",
+):
     """Construct async SQLAlchemy engine for a specific database."""
     url = f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{db_name}"
     return create_async_engine(url, echo=False)
@@ -52,7 +58,10 @@ async def seed_source_database(
     """Seed disposable test records with encrypted BYOK credential into source database."""
     # Safety guard: Refuse to seed if database is not the expected disposable source database
     if db_name != PERMITTED_SOURCE_DB:
-        print(f"SECURITY ERROR: Refusing to seed database '{db_name}'. Must be '{PERMITTED_SOURCE_DB}'.", file=sys.stderr)
+        print(
+            f"SECURITY ERROR: Refusing to seed database '{db_name}'. Must be '{PERMITTED_SOURCE_DB}'.",
+            file=sys.stderr,
+        )
         return False
 
     engine = get_engine_for_db(db_name, host=host, port=port, user=user, password=password)
@@ -146,11 +155,17 @@ async def verify_restored_database(
     """Verify restored schema, query assistant record, and validate BYOK in-memory decryption."""
     # Safety guard: Target MUST be the disposable restore target database, NEVER the source
     if db_name != PERMITTED_RESTORE_DB:
-        print(f"SECURITY ERROR: Refusing to verify target '{db_name}'. Must be '{PERMITTED_RESTORE_DB}'.", file=sys.stderr)
+        print(
+            f"SECURITY ERROR: Refusing to verify target '{db_name}'. Must be '{PERMITTED_RESTORE_DB}'.",
+            file=sys.stderr,
+        )
         return False
 
     if db_name == PERMITTED_SOURCE_DB:
-        print(f"SECURITY ERROR: Restore target database cannot be the source database '{PERMITTED_SOURCE_DB}'.", file=sys.stderr)
+        print(
+            f"SECURITY ERROR: Restore target database cannot be the source database '{PERMITTED_SOURCE_DB}'.",
+            file=sys.stderr,
+        )
         return False
 
     ctx_path = Path(context_file)
@@ -180,7 +195,10 @@ async def verify_restored_database(
             )
             cols = {row[0] for row in schema_res.fetchall()}
             if not {"id", "tenant_id", "byok_encrypted_key"}.issubset(cols):
-                print("ERROR: assistants table in restored database is missing required columns.", file=sys.stderr)
+                print(
+                    "ERROR: assistants table in restored database is missing required columns.",
+                    file=sys.stderr,
+                )
                 return False
 
             print("RESTORE_SCHEMA_PASS")
@@ -196,7 +214,10 @@ async def verify_restored_database(
             )
             row = record_res.fetchone()
             if not row:
-                print("ERROR: Restored assistant record not found with composite tenant scope.", file=sys.stderr)
+                print(
+                    "ERROR: Restored assistant record not found with composite tenant scope.",
+                    file=sys.stderr,
+                )
                 return False
 
             restored_aid, restored_tid, restored_ciphertext = row[0], row[1], row[2]
@@ -213,21 +234,31 @@ async def verify_restored_database(
             # 3. Live BYOK decryption using actual application crypto implementation
             decrypted_token = decrypt_credential(restored_ciphertext)
             if not decrypted_token:
-                print("ERROR: decrypt_credential failed to decrypt restored ciphertext.", file=sys.stderr)
+                print(
+                    "ERROR: decrypt_credential failed to decrypt restored ciphertext.",
+                    file=sys.stderr,
+                )
                 return False
 
             print("BYOK_DECRYPTION_PASS")
 
             # 4. In-memory comparison against original disposable test token
             if decrypted_token != expected_token:
-                print("ERROR: Decrypted token does not match original disposable test token.", file=sys.stderr)
+                print(
+                    "ERROR: Decrypted token does not match original disposable test token.",
+                    file=sys.stderr,
+                )
                 return False
 
             print("BYOK_PLAINTEXT_MATCH_PASS")
 
         # 5. Verify source database was not modified or overwritten
-        source_engine = get_engine_for_db(PERMITTED_SOURCE_DB, host=host, port=port, user=user, password=password)
-        source_session_maker = async_sessionmaker(source_engine, expire_on_commit=False, class_=AsyncSession)
+        source_engine = get_engine_for_db(
+            PERMITTED_SOURCE_DB, host=host, port=port, user=user, password=password
+        )
+        source_session_maker = async_sessionmaker(
+            source_engine, expire_on_commit=False, class_=AsyncSession
+        )
         try:
             async with source_session_maker() as src_session:
                 src_res = await src_session.execute(
@@ -236,7 +267,9 @@ async def verify_restored_database(
                 )
                 src_count = src_res.scalar()
                 if src_count != 1:
-                    print("ERROR: Source database record count altered during drill!", file=sys.stderr)
+                    print(
+                        "ERROR: Source database record count altered during drill!", file=sys.stderr
+                    )
                     return False
                 print("SOURCE_DB_UNMODIFIED_PASS")
         finally:
@@ -253,9 +286,16 @@ async def verify_restored_database(
 
 def main():
     parser = argparse.ArgumentParser(description="PostgreSQL Backup & Recovery Drill Helper")
-    parser.add_argument("--action", choices=["seed", "verify"], required=True, help="Action to execute")
+    parser.add_argument(
+        "--action", choices=["seed", "verify"], required=True, help="Action to execute"
+    )
     parser.add_argument("--db-name", type=str, required=True, help="Target database name")
-    parser.add_argument("--context-file", type=str, default=DEFAULT_CONTEXT_FILE, help="Path to protected test context JSON")
+    parser.add_argument(
+        "--context-file",
+        type=str,
+        default=DEFAULT_CONTEXT_FILE,
+        help="Path to protected test context JSON",
+    )
     parser.add_argument("--host", type=str, default="127.0.0.1")
     parser.add_argument("--port", type=int, default=55432)
     parser.add_argument("--user", type=str, default="m05_test")
@@ -264,23 +304,27 @@ def main():
     args = parser.parse_args()
 
     if args.action == "seed":
-        success = asyncio.run(seed_source_database(
-            db_name=args.db_name,
-            context_file=args.context_file,
-            host=args.host,
-            port=args.port,
-            user=args.user,
-            password=args.password,
-        ))
+        success = asyncio.run(
+            seed_source_database(
+                db_name=args.db_name,
+                context_file=args.context_file,
+                host=args.host,
+                port=args.port,
+                user=args.user,
+                password=args.password,
+            )
+        )
     else:
-        success = asyncio.run(verify_restored_database(
-            db_name=args.db_name,
-            context_file=args.context_file,
-            host=args.host,
-            port=args.port,
-            user=args.user,
-            password=args.password,
-        ))
+        success = asyncio.run(
+            verify_restored_database(
+                db_name=args.db_name,
+                context_file=args.context_file,
+                host=args.host,
+                port=args.port,
+                user=args.user,
+                password=args.password,
+            )
+        )
 
     sys.exit(0 if success else 1)
 

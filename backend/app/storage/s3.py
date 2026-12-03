@@ -140,7 +140,9 @@ def _classify_s3_error(operation: str, exc: BaseException) -> StorageError:
     detail = _error_detail(exc, code, status)
 
     if exc_name in _AUTH_EXC_NAMES:
-        return StorageUnavailableError(f"S3 {operation} failed: credentials unavailable ({detail}).")
+        return StorageUnavailableError(
+            f"S3 {operation} failed: credentials unavailable ({detail})."
+        )
 
     if exc_name in _NETWORK_EXC_NAMES or any(
         token in exc_name for token in ("timeout", "connection", "endpoint")
@@ -148,9 +150,7 @@ def _classify_s3_error(operation: str, exc: BaseException) -> StorageError:
         return StorageUnavailableError(f"S3 {operation} failed: storage unreachable ({detail}).")
 
     if normalized_code in _BUCKET_UNAVAILABLE_CODES:
-        return StorageUnavailableError(
-            f"S3 {operation} failed: bucket unavailable ({detail})."
-        )
+        return StorageUnavailableError(f"S3 {operation} failed: bucket unavailable ({detail}).")
 
     if normalized_code in _AUTH_CODES or status in (401, 403):
         return StorageUnavailableError(
@@ -169,9 +169,7 @@ def _classify_s3_error(operation: str, exc: BaseException) -> StorageError:
     # provider received the request but could not answer it safely. Only
     # exceptions with no provider response are treated as unexpected errors.
     if isinstance(getattr(exc, "response", None), dict):
-        return StorageUnavailableError(
-            f"S3 {operation} failed with a provider error ({detail})."
-        )
+        return StorageUnavailableError(f"S3 {operation} failed with a provider error ({detail}).")
 
     return StorageError(f"S3 {operation} failed with an unexpected error ({detail}).")
 
@@ -194,13 +192,19 @@ class S3StorageProvider(StorageProvider):
         secret_access_key: Optional[str] = None,
         region_name: Optional[str] = None,
     ) -> None:
-        self.bucket_name = bucket_name or settings.S3_BUCKET_NAME or os.environ.get("S3_BUCKET_NAME")
-        self.endpoint_url = endpoint_url or settings.S3_ENDPOINT_URL or os.environ.get("S3_ENDPOINT_URL")
+        self.bucket_name = (
+            bucket_name or settings.S3_BUCKET_NAME or os.environ.get("S3_BUCKET_NAME")
+        )
+        self.endpoint_url = (
+            endpoint_url or settings.S3_ENDPOINT_URL or os.environ.get("S3_ENDPOINT_URL")
+        )
         self.access_key_id = (
             access_key_id or settings.S3_ACCESS_KEY_ID or os.environ.get("S3_ACCESS_KEY_ID")
         )
         self.secret_access_key = (
-            secret_access_key or settings.S3_SECRET_ACCESS_KEY or os.environ.get("S3_SECRET_ACCESS_KEY")
+            secret_access_key
+            or settings.S3_SECRET_ACCESS_KEY
+            or os.environ.get("S3_SECRET_ACCESS_KEY")
         )
         self.region_name = (
             region_name or settings.S3_REGION_NAME or os.environ.get("S3_REGION_NAME", "us-east-1")
@@ -208,9 +212,7 @@ class S3StorageProvider(StorageProvider):
 
     def _get_full_key(self, tenant_id: str, relative_key: str) -> str:
         segments = [
-            seg
-            for seg in relative_key.replace("\\", "/").split("/")
-            if seg not in ("", ".", "..")
+            seg for seg in relative_key.replace("\\", "/").split("/") if seg not in ("", ".", "..")
         ]
         clean_key = "/".join(segments)
         # Strip duplicated tenant prefixes from historical keys (e.g. tenants/{tenant_id}/ or {tenant_id}/)
@@ -327,7 +329,7 @@ class S3StorageProvider(StorageProvider):
                         full_key = item.get("Key", "")
                         if not full_key.startswith(tenant_prefix):
                             continue
-                        relative = full_key[len(tenant_prefix):]
+                        relative = full_key[len(tenant_prefix) :]
                         if prefix and not relative.startswith(prefix):
                             continue
                         keys.append(relative)

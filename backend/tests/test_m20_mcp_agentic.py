@@ -12,16 +12,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.assistant_runtime.runtime import AssistantRuntime
 from app.models.assistant import Assistant
 from app.models.conversation import Conversation, Message
-from app.models.mcp import MCPConnection, ToolApproval, ToolInvocationLog
-from app.services.mcp.client import MCPClientError, MCPClientService
+from app.models.mcp import ToolInvocationLog
+from app.services.mcp.client import MCPClientService
 from app.services.tools.approval_service import ToolApprovalService
-from app.services.tools.ssrf import SSRFSecurityError
 
 
 def _mock_dns_resolver(host, port=None, *args, **kwargs):
     """Simulate DNS resolution: local/private IPs return themselves, synthetic domains return public IP."""
     h = str(host).lower().strip()
-    if h in ("127.0.0.1", "localhost", "127.0.0.2", "0.0.0.0", "10.0.0.1", "172.16.0.1", "192.168.1.1", "169.254.169.254"):
+    if h in (
+        "127.0.0.1",
+        "localhost",
+        "127.0.0.2",
+        "0.0.0.0",
+        "10.0.0.1",
+        "172.16.0.1",
+        "192.168.1.1",
+        "169.254.169.254",
+    ):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (h, port or 0))]
     return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
 
@@ -61,7 +69,9 @@ async def test_mcp_connection_ssrf_boundary_and_tenant_isolation(
         "credential": "mcp_sk_live_synthetic_token_12345",
     }
     with patch("socket.getaddrinfo", side_effect=_mock_dns_resolver):
-        create_resp = await client.post("/api/v1/mcp/connections", json=good_payload, headers=headers_a)
+        create_resp = await client.post(
+            "/api/v1/mcp/connections", json=good_payload, headers=headers_a
+        )
         assert create_resp.status_code == 201
         conn_data = create_resp.json()
         conn_id = conn_data["id"]
@@ -90,15 +100,21 @@ def test_mcp_client_tool_risk_inference_and_schema_fingerprint():
     fp2 = MCPClientService.calculate_schema_fingerprint(schema_2)
     assert fp1 == fp2  # Deterministic sorting
 
-    risk_read, appr_read = MCPClientService.infer_tool_risk("get_balance", "Retrieve current balance")
+    risk_read, appr_read = MCPClientService.infer_tool_risk(
+        "get_balance", "Retrieve current balance"
+    )
     assert risk_read == "READ_ONLY"
     assert appr_read is False
 
-    risk_write, appr_write = MCPClientService.infer_tool_risk("create_invoice", "Create a new draft invoice")
+    risk_write, appr_write = MCPClientService.infer_tool_risk(
+        "create_invoice", "Create a new draft invoice"
+    )
     assert risk_write == "WRITE"
     assert appr_write is True
 
-    risk_high, appr_high = MCPClientService.infer_tool_risk("execute_wire_transfer", "Transfer funds externally")
+    risk_high, appr_high = MCPClientService.infer_tool_risk(
+        "execute_wire_transfer", "Transfer funds externally"
+    )
     assert risk_high == "HIGH_RISK"
     assert appr_high is True
 
@@ -119,7 +135,10 @@ async def test_mcp_tool_discovery_mock():
                 {
                     "name": "delete_account",
                     "description": "Permanently delete user account",
-                    "inputSchema": {"type": "object", "properties": {"user_id": {"type": "string"}}},
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {"user_id": {"type": "string"}},
+                    },
                 },
             ]
         },
@@ -271,10 +290,7 @@ async def test_agentic_tool_execution_flow_in_assistant_runtime(
     assert "The tool execution result is" in asst_msg.content or "100" in asst_msg.content
 
     # Verify ToolInvocationLog persistence
-    log_stmt = (
-        select(ToolInvocationLog)
-        .where(ToolInvocationLog.conversation_id == conv.id)
-    )
+    log_stmt = select(ToolInvocationLog).where(ToolInvocationLog.conversation_id == conv.id)
     inv_log = (await db_session.execute(log_stmt)).scalar_one_or_none()
     assert inv_log is not None
     assert inv_log.tool_name == "calculator"
@@ -312,9 +328,10 @@ async def test_agentic_approval_gating_pauses_execution(
 
     # Register a high-risk tool requiring approval
     from app.services.tools.registry import ToolRegistryService
+
     tool_svc = ToolRegistryService(db_session, tenant_a.id)
     with patch("socket.getaddrinfo", side_effect=_mock_dns_resolver):
-        high_risk_tool = await tool_svc.create_custom_tool(
+        await tool_svc.create_custom_tool(
             name="transfer_funds",
             display_name="Transfer Funds",
             endpoint_url="https://api.bank.example.com/transfer",

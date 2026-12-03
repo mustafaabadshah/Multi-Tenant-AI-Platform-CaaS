@@ -69,6 +69,7 @@ class GroqLLMProvider(OpenAICompatibleLLMProvider):
 
         try:
             import httpx
+
             async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
                 res = await client.get(url, headers=headers)
                 return res.status_code == 200

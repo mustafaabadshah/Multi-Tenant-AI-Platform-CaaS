@@ -49,14 +49,20 @@ def test_retrieval_and_answer_metrics_deterministic():
 
     # 6. Faithfulness
     context = ["Employees accrue 20 days of paid time off per calendar year."]
-    answer_faithful = "According to policy, employees accrue 20 days of paid time off each calendar year."
+    answer_faithful = (
+        "According to policy, employees accrue 20 days of paid time off each calendar year."
+    )
     assert calculate_faithfulness(answer_faithful, context) >= 0.8
 
-    answer_unfaithful = "The company offers unlimited paid vacation and free international flights for all workers."
+    answer_unfaithful = (
+        "The company offers unlimited paid vacation and free international flights for all workers."
+    )
     assert calculate_faithfulness(answer_unfaithful, context) == 0.0
 
     # 7. Abstention on unanswerable queries
-    answer_refusal = "I do not have enough information in the provided documents to answer this question."
+    answer_refusal = (
+        "I do not have enough information in the provided documents to answer this question."
+    )
     assert calculate_abstention_accuracy(answer_refusal, is_unanswerable=True) == 1.0
     assert calculate_abstention_accuracy(answer_faithful, is_unanswerable=True) == 0.0
     assert calculate_abstention_accuracy(answer_faithful, is_unanswerable=False) == 1.0
@@ -129,7 +135,9 @@ async def test_evaluation_dataset_crud_and_tenant_isolation(
             }
         ],
     }
-    create_resp = await client.post("/api/v1/evaluations/datasets", json=create_payload, headers=headers_a)
+    create_resp = await client.post(
+        "/api/v1/evaluations/datasets", json=create_payload, headers=headers_a
+    )
     assert create_resp.status_code == 201
     dataset_a = create_resp.json()
     dataset_a_id = dataset_a["id"]
@@ -232,7 +240,9 @@ async def test_evaluation_run_execution_and_comparison(
     run_2_id = run_2_resp.json()["id"]
 
     # 6. Compare Run 1 and Run 2
-    comp_resp = await client.get(f"/api/v1/evaluations/runs/{run_1_id}/compare/{run_2_id}", headers=headers_a)
+    comp_resp = await client.get(
+        f"/api/v1/evaluations/runs/{run_1_id}/compare/{run_2_id}", headers=headers_a
+    )
     assert comp_resp.status_code == 200
     comp_data = comp_resp.json()
     assert comp_data["run_a_id"] == run_1_id

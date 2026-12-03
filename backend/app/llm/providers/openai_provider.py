@@ -66,9 +66,7 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         if self._default_base_url:
             return validate_provider_endpoint(self._default_base_url, allow_local=False)
         if self._name == "groq":
-            return validate_provider_endpoint(
-                "https://api.groq.com/openai/v1", allow_local=False
-            )
+            return validate_provider_endpoint("https://api.groq.com/openai/v1", allow_local=False)
         return validate_provider_endpoint("https://api.openai.com/v1", allow_local=False)
 
     def _resolve_api_key(self, config: LLMConfig) -> str:
@@ -96,7 +94,9 @@ class OpenAICompatibleLLMProvider(LLMProvider):
     async def generate(self, messages: list[LLMMessage], config: LLMConfig) -> LLMResponse:
         api_key = self._resolve_api_key(config)
         if not api_key:
-            raise LLMAuthenticationError(f"No API key configured for provider '{self._name}'. Please configure your BYOK key or environment credentials.")
+            raise LLMAuthenticationError(
+                f"No API key configured for provider '{self._name}'. Please configure your BYOK key or environment credentials."
+            )
         base_url = self._resolve_base_url(config)
         url = f"{base_url}/chat/completions"
 
@@ -132,7 +132,9 @@ class OpenAICompatibleLLMProvider(LLMProvider):
             async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
                 resp = await client.post(url, headers=headers, json=payload)
                 if resp.status_code != 200:
-                    self._handle_http_error(resp.status_code, resp.text, headers=resp.headers, model=config.model)
+                    self._handle_http_error(
+                        resp.status_code, resp.text, headers=resp.headers, model=config.model
+                    )
 
                 try:
                     data = resp.json()
@@ -149,7 +151,9 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                 if "error" in data:
                     err_obj = data["error"]
                     err_msg = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj)
-                    raise LLMResponseInvalidError(f"Provider '{self._name}' returned error payload: {err_msg}")
+                    raise LLMResponseInvalidError(
+                        f"Provider '{self._name}' returned error payload: {err_msg}"
+                    )
 
                 choices = data.get("choices")
                 if not isinstance(choices, list) or len(choices) == 0:
@@ -179,19 +183,27 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                             args = json.loads(fn.get("arguments", "{}"))
                         except Exception:
                             args = {"raw": fn.get("arguments", "")}
-                        tool_calls.append({
-                            "id": t.get("id"),
-                            "name": fn.get("name"),
-                            "arguments": args,
-                        })
+                        tool_calls.append(
+                            {
+                                "id": t.get("id"),
+                                "name": fn.get("name"),
+                                "arguments": args,
+                            }
+                        )
 
                 return LLMResponse(
                     content=content,
                     model=data.get("model", config.model),
                     tokens_used={
-                        "prompt_tokens": usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0,
-                        "completion_tokens": usage.get("completion_tokens", 0) if isinstance(usage, dict) else 0,
-                        "total_tokens": usage.get("total_tokens", 0) if isinstance(usage, dict) else 0,
+                        "prompt_tokens": usage.get("prompt_tokens", 0)
+                        if isinstance(usage, dict)
+                        else 0,
+                        "completion_tokens": usage.get("completion_tokens", 0)
+                        if isinstance(usage, dict)
+                        else 0,
+                        "total_tokens": usage.get("total_tokens", 0)
+                        if isinstance(usage, dict)
+                        else 0,
                     },
                     finish_reason=choice.get("finish_reason", "stop") or "stop",
                     raw_response=data,
@@ -200,16 +212,22 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         except httpx.ConnectTimeout as e:
             raise LLMTimeoutError(f"Connection to provider '{self._name}' timed out") from e
         except httpx.ReadTimeout as e:
-            raise LLMTimeoutError(f"Read from provider '{self._name}' timed out after {config.timeout_seconds}s") from e
+            raise LLMTimeoutError(
+                f"Read from provider '{self._name}' timed out after {config.timeout_seconds}s"
+            ) from e
         except httpx.ConnectError as e:
-            raise LLMConnectionError(f"Failed to connect to provider '{self._name}' at endpoint") from e
+            raise LLMConnectionError(
+                f"Failed to connect to provider '{self._name}' at endpoint"
+            ) from e
 
     async def generate_stream(
         self, messages: list[LLMMessage], config: LLMConfig
     ) -> AsyncIterator[LLMStreamChunk]:
         api_key = self._resolve_api_key(config)
         if not api_key:
-            raise LLMAuthenticationError(f"No API key configured for provider '{self._name}'. Please configure your BYOK key or environment credentials.")
+            raise LLMAuthenticationError(
+                f"No API key configured for provider '{self._name}'. Please configure your BYOK key or environment credentials."
+            )
         base_url = self._resolve_base_url(config)
         url = f"{base_url}/chat/completions"
 
@@ -275,12 +293,25 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                             # Detect mid-stream error events emitted by provider
                             if "error" in chunk_data:
                                 err_obj = chunk_data["error"]
-                                err_msg = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj)
+                                err_msg = (
+                                    err_obj.get("message")
+                                    if isinstance(err_obj, dict)
+                                    else str(err_obj)
+                                )
                                 msg_lower = err_msg.lower()
                                 if (
                                     "tool choice is none" in msg_lower
                                     or "tool_use_failed" in msg_lower
-                                    or ("tool" in msg_lower and ("not supported" in msg_lower or "unsupported" in msg_lower or "conflict" in msg_lower or "invalid" in msg_lower or "choice" in msg_lower))
+                                    or (
+                                        "tool" in msg_lower
+                                        and (
+                                            "not supported" in msg_lower
+                                            or "unsupported" in msg_lower
+                                            or "conflict" in msg_lower
+                                            or "invalid" in msg_lower
+                                            or "choice" in msg_lower
+                                        )
+                                    )
                                 ):
                                     raise LLMToolCallUnsupportedError(
                                         f"Provider '{self._name}' stream error: {err_msg}"
@@ -329,24 +360,39 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                                     if fn.get("name"):
                                         accumulated_tool_calls[idx]["name"] = fn["name"]
                                     if fn.get("arguments"):
-                                        accumulated_tool_calls[idx]["arguments_str"] += fn["arguments"]
+                                        accumulated_tool_calls[idx]["arguments_str"] += fn[
+                                            "arguments"
+                                        ]
 
                             finish_reason = choice.get("finish_reason")
                             parsed_tool_calls = None
-                            if finish_reason == "tool_calls" or (finish_reason and accumulated_tool_calls):
+                            if finish_reason == "tool_calls" or (
+                                finish_reason and accumulated_tool_calls
+                            ):
                                 parsed_tool_calls = []
                                 for idx, tc in sorted(accumulated_tool_calls.items()):
                                     try:
-                                        parsed_args = json.loads(tc["arguments_str"]) if tc["arguments_str"] else {}
+                                        parsed_args = (
+                                            json.loads(tc["arguments_str"])
+                                            if tc["arguments_str"]
+                                            else {}
+                                        )
                                     except json.JSONDecodeError:
                                         parsed_args = {"raw": tc["arguments_str"]}
-                                    parsed_tool_calls.append({
-                                        "id": tc["id"],
-                                        "name": tc["name"],
-                                        "arguments": parsed_args,
-                                    })
+                                    parsed_tool_calls.append(
+                                        {
+                                            "id": tc["id"],
+                                            "name": tc["name"],
+                                            "arguments": parsed_args,
+                                        }
+                                    )
 
-                            if content_delta or finish_reason or parsed_tool_calls or reported_usage:
+                            if (
+                                content_delta
+                                or finish_reason
+                                or parsed_tool_calls
+                                or reported_usage
+                            ):
                                 yield LLMStreamChunk(
                                     content_delta=content_delta,
                                     finish_reason=finish_reason,
@@ -356,11 +402,17 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         except httpx.ConnectTimeout as e:
             raise LLMTimeoutError(f"Connection to provider '{self._name}' timed out") from e
         except httpx.ReadTimeout as e:
-            raise LLMTimeoutError(f"Read from provider '{self._name}' timed out after {config.timeout_seconds}s") from e
+            raise LLMTimeoutError(
+                f"Read from provider '{self._name}' timed out after {config.timeout_seconds}s"
+            ) from e
         except httpx.ConnectError as e:
-            raise LLMConnectionError(f"Failed to connect to provider '{self._name}' at endpoint") from e
+            raise LLMConnectionError(
+                f"Failed to connect to provider '{self._name}' at endpoint"
+            ) from e
         except (httpx.RemoteProtocolError, httpx.StreamError) as e:
-            raise LLMStreamInterruptedError(f"Connection to provider '{self._name}' was interrupted mid-stream: {e}") from e
+            raise LLMStreamInterruptedError(
+                f"Connection to provider '{self._name}' was interrupted mid-stream: {e}"
+            ) from e
 
     def _handle_http_error(
         self,
@@ -391,7 +443,9 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         d_lower = detail.lower()
 
         if status_code in (401, 403):
-            raise LLMAuthenticationError(f"Authentication failed with provider '{self._name}' (HTTP {status_code}){detail}")
+            raise LLMAuthenticationError(
+                f"Authentication failed with provider '{self._name}' (HTTP {status_code}){detail}"
+            )
 
         if status_code == 429:
             retry_after: Optional[float] = None
@@ -406,7 +460,9 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                     except ValueError:
                         pass
                 if not retry_after:
-                    raw_reset = headers.get("x-ratelimit-reset-requests") or headers.get("x-ratelimit-reset-tokens")
+                    raw_reset = headers.get("x-ratelimit-reset-requests") or headers.get(
+                        "x-ratelimit-reset-tokens"
+                    )
                     if raw_reset:
                         try:
                             # Format could be seconds or timestamp
@@ -435,7 +491,11 @@ class OpenAICompatibleLLMProvider(LLMProvider):
             # 3. Classify limit type: TPM (tokens per minute) or RPM (requests per minute)
             if "tpm" in d_lower or "token" in d_lower or "tokens per minute" in d_lower:
                 limit_type = "TPM"
-            elif "rpm" in d_lower or "requests per minute" in d_lower or ("request" in d_lower and "requested" not in d_lower):
+            elif (
+                "rpm" in d_lower
+                or "requests per minute" in d_lower
+                or ("request" in d_lower and "requested" not in d_lower)
+            ):
                 limit_type = "RPM"
 
             raise LLMRateLimitError(
@@ -446,15 +506,29 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                 provider=self._name,
             )
 
-        if "model" in d_lower and ("not found" in d_lower or "does not exist" in d_lower or "unsupported" in d_lower or "invalid" in d_lower):
+        if "model" in d_lower and (
+            "not found" in d_lower
+            or "does not exist" in d_lower
+            or "unsupported" in d_lower
+            or "invalid" in d_lower
+        ):
             raise LLMModelUnavailableError(
                 f"Model unavailable on provider '{self._name}' (HTTP {status_code}){detail}",
                 model=model,
                 provider=self._name,
             )
 
-        if ("tool" in d_lower or "function" in d_lower) and ("not supported" in d_lower or "unsupported" in d_lower or "choice" in d_lower or "none" in d_lower or "failed" in d_lower or "invalid" in d_lower):
-            raise LLMToolCallUnsupportedError(f"Tools unsupported or tool choice conflict on provider '{self._name}' (HTTP {status_code}){detail}")
+        if ("tool" in d_lower or "function" in d_lower) and (
+            "not supported" in d_lower
+            or "unsupported" in d_lower
+            or "choice" in d_lower
+            or "none" in d_lower
+            or "failed" in d_lower
+            or "invalid" in d_lower
+        ):
+            raise LLMToolCallUnsupportedError(
+                f"Tools unsupported or tool choice conflict on provider '{self._name}' (HTTP {status_code}){detail}"
+            )
 
         if status_code == 404:
             raise LLMModelUnavailableError(
@@ -480,4 +554,3 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         except Exception as e:
             logger.warning(f"Failed to validate LLM credentials: {e}")
             return False
-

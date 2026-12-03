@@ -92,9 +92,7 @@ async def rotate_tenant_byok_secrets(
             result.records_verified += 1
         except Exception as exc:
             result.failed_rotations += 1
-            logger.error(
-                f"Error rotating secret for config_id={config.id}: {type(exc).__name__}"
-            )
+            logger.error(f"Error rotating secret for config_id={config.id}: {type(exc).__name__}")
 
     if result.failed_rotations == 0:
         await session.commit()

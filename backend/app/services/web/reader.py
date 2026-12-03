@@ -8,18 +8,17 @@ import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
 from app.core.config import settings
 from app.services.web.extractor import WebContentExtractor
 from app.services.web.ssrf import (
-    validate_web_url,
-    SSRFSecurityError,
     SSRFSafeAsyncTransport,
+    SSRFSecurityError,
+    validate_web_url,
 )
-
 
 # In-memory cache for conversation follow-ups: (tenant_id, canonical_url) -> (cache_timestamp, result_dict)
 _WEB_CACHE: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
@@ -28,6 +27,7 @@ _CACHE_TTL_SECONDS = 3600  # 1 hour
 
 class WebFetchResult(dict):
     """Dictionary subclass with .to_dict() support for AssistantRuntime."""
+
     def to_dict(self) -> dict[str, Any]:
         return dict(self)
 
@@ -67,7 +67,9 @@ class WebFetchService:
             )
         except SSRFSecurityError as ssrf_err:
             domain = urlparse(url).netloc
-            return WebFetchResult(self._make_error_result(url, domain, str(ssrf_err), status="BLOCKED_SSRF"))
+            return WebFetchResult(
+                self._make_error_result(url, domain, str(ssrf_err), status="BLOCKED_SSRF")
+            )
 
         canonical_url = validated_url
         domain = urlparse(canonical_url).netloc.lower()
@@ -79,14 +81,16 @@ class WebFetchService:
             ts, cached_result = _WEB_CACHE[cache_key]
             if now - ts < _CACHE_TTL_SECONDS:
                 extracted = cached_result.get("content", cached_result.get("extracted_text", ""))
-                return WebFetchResult({
-                    **cached_result,
-                    "url": canonical_url,
-                    "hostname": domain,
-                    "extracted_text": extracted,
-                    "text": extracted,
-                    "cached": True,
-                })
+                return WebFetchResult(
+                    {
+                        **cached_result,
+                        "url": canonical_url,
+                        "hostname": domain,
+                        "extracted_text": extracted,
+                        "text": extracted,
+                        "cached": True,
+                    }
+                )
 
         # 2. Bounded outbound fetch with connection-level SSRF defense and manual redirect re-validation
         headers = {
@@ -108,7 +112,9 @@ class WebFetchService:
 
         transport = SSRFSafeAsyncTransport(allow_http_for_testing=allow_http_for_testing)
 
-        async with httpx.AsyncClient(transport=transport, timeout=timeout, follow_redirects=False) as client:
+        async with httpx.AsyncClient(
+            transport=transport, timeout=timeout, follow_redirects=False
+        ) as client:
             while True:
                 try:
                     async with client.stream("GET", current_url, headers=headers) as resp:
@@ -116,11 +122,15 @@ class WebFetchService:
                         if resp.is_redirect:
                             redirect_count += 1
                             if redirect_count > self.MAX_REDIRECTS:
-                                raise SSRFSecurityError(f"Exceeded maximum allowed redirects ({self.MAX_REDIRECTS}).")
+                                raise SSRFSecurityError(
+                                    f"Exceeded maximum allowed redirects ({self.MAX_REDIRECTS})."
+                                )
 
                             location = resp.headers.get("Location")
                             if not location:
-                                raise SSRFSecurityError("Redirect response missing Location header.")
+                                raise SSRFSecurityError(
+                                    "Redirect response missing Location header."
+                                )
 
                             # Resolve relative redirect URLs against current URL
                             next_url = urljoin(current_url, location)
@@ -153,7 +163,9 @@ class WebFetchService:
                         if cl_header:
                             try:
                                 if int(cl_header) > self.MAX_RESPONSE_BYTES:
-                                    raise SSRFSecurityError(f"Response size ({cl_header} bytes) exceeds maximum limit of 2 MB.")
+                                    raise SSRFSecurityError(
+                                        f"Response size ({cl_header} bytes) exceeds maximum limit of 2 MB."
+                                    )
                             except ValueError:
                                 pass
 
@@ -219,15 +231,20 @@ class WebFetchService:
             or raw_bytes.startswith(b"\x89PNG")
             or raw_bytes.startswith(b"\xff\xd8\xff")
             or (raw_bytes.startswith(b"RIFF") and b"WEBP" in raw_bytes[:16])
-            or any(canonical_url.lower().endswith(ext) for ext in (".png", ".jpg", ".jpeg", ".webp"))
+            or any(
+                canonical_url.lower().endswith(ext) for ext in (".png", ".jpg", ".jpeg", ".webp")
+            )
         )
 
         if is_pdf:
             source_type = "web_pdf"
             from app.parsers.pdf import PDFParser
+
             pdf_parser = PDFParser()
             filename = urlparse(canonical_url).path.split("/")[-1] or "document.pdf"
-            pdf_doc = await pdf_parser.extract(raw_bytes, filename=filename, mime_type="application/pdf")
+            pdf_doc = await pdf_parser.extract(
+                raw_bytes, filename=filename, mime_type="application/pdf"
+            )
             extracted_text = pdf_doc.text
             title = pdf_doc.title or filename
             description = (extracted_text[:200] + "...") if extracted_text else ""
@@ -237,6 +254,7 @@ class WebFetchService:
         elif is_image:
             source_type = "web_image"
             from app.parsers.image import ImageParser
+
             img_parser = ImageParser()
             filename = urlparse(canonical_url).path.split("/")[-1] or "image.png"
             img_doc = await img_parser.extract(raw_bytes, filename=filename, mime_type=content_type)
@@ -306,43 +324,49 @@ class WebFetchService:
         if extracted_status in ("SUCCESS", "FALLBACK_PARSED"):
             _WEB_CACHE[cache_key] = (now, result)
 
-        return WebFetchResult({
-            **result,
-            "url": canonical_url,
-            "hostname": domain,
-            "extracted_text": extracted_text,
-            "text": extracted_text,
-        })
+        return WebFetchResult(
+            {
+                **result,
+                "url": canonical_url,
+                "hostname": domain,
+                "extracted_text": extracted_text,
+                "text": extracted_text,
+            }
+        )
 
-    def _make_error_result(self, url: str, domain: str, error_msg: str, status: str) -> dict[str, Any]:
+    def _make_error_result(
+        self, url: str, domain: str, error_msg: str, status: str
+    ) -> dict[str, Any]:
         retrieved_at = datetime.now(timezone.utc).isoformat()
-        return WebFetchResult({
-            "canonical_url": url,
-            "url": url,
-            "domain": domain,
-            "hostname": domain,
-            "title": f"Unavailable Page ({domain})",
-            "description": error_msg,
-            "content": f"⚠️ Could not retrieve webpage: {error_msg}",
-            "extracted_text": "",
-            "text": "",
-            "status": status,
-            "http_status": 0,
-            "content_type": "",
-            "content_hash": "",
-            "char_count": 0,
-            "retrieved_at": retrieved_at,
-            "citation": {
-                "source_type": "web",
-                "source_url": url,
-                "document_name": domain,
+        return WebFetchResult(
+            {
+                "canonical_url": url,
+                "url": url,
                 "domain": domain,
-                "snippet": error_msg,
+                "hostname": domain,
+                "title": f"Unavailable Page ({domain})",
+                "description": error_msg,
+                "content": f"⚠️ Could not retrieve webpage: {error_msg}",
+                "extracted_text": "",
+                "text": "",
+                "status": status,
+                "http_status": 0,
+                "content_type": "",
+                "content_hash": "",
+                "char_count": 0,
                 "retrieved_at": retrieved_at,
-                "page_number": None,
-            },
-            "cached": False,
-        })
+                "citation": {
+                    "source_type": "web",
+                    "source_url": url,
+                    "document_name": domain,
+                    "domain": domain,
+                    "snippet": error_msg,
+                    "retrieved_at": retrieved_at,
+                    "page_number": None,
+                },
+                "cached": False,
+            }
+        )
 
 
 def get_web_fetch_service(tenant_id: Optional[uuid.UUID] = None) -> WebFetchService:

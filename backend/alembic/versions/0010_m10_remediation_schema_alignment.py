@@ -76,7 +76,9 @@ def upgrade() -> None:
         "embedding_configs",
         _uuid_primary_key(),
         _tenant_fk(),
-        sa.Column("model_name", sa.String(100), nullable=False, server_default="text-embedding-3-small"),
+        sa.Column(
+            "model_name", sa.String(100), nullable=False, server_default="text-embedding-3-small"
+        ),
         sa.Column("dimensions", sa.Integer(), nullable=False, server_default="1536"),
         sa.Column("batch_size", sa.Integer(), nullable=False, server_default="32"),
         *_timestamps(),
@@ -202,7 +204,9 @@ def upgrade() -> None:
         ),
         *_timestamps(),
     )
-    op.create_index("ix_assistant_memberships_assistant_id", "assistant_memberships", ["assistant_id"])
+    op.create_index(
+        "ix_assistant_memberships_assistant_id", "assistant_memberships", ["assistant_id"]
+    )
 
     op.create_table(
         "message_attachments",
@@ -240,10 +244,16 @@ def upgrade() -> None:
     op.create_index("ix_assistants_slug", "assistants", ["slug"])
     op.create_index("ix_provider_usage_logs_assistant_id", "provider_usage_logs", ["assistant_id"])
     op.create_index("ix_provider_usage_logs_user_id", "provider_usage_logs", ["user_id"])
-    op.create_index("ix_ingestion_jobs_document_version_id", "ingestion_jobs", ["document_version_id"])
+    op.create_index(
+        "ix_ingestion_jobs_document_version_id", "ingestion_jobs", ["document_version_id"]
+    )
     op.create_index("ix_embedding_jobs_document_id", "embedding_jobs", ["document_id"])
-    op.create_index("ix_document_chunks_document_version_id", "document_chunks", ["document_version_id"])
-    op.create_index("ix_chunk_embeddings_document_version_id", "chunk_embeddings", ["document_version_id"])
+    op.create_index(
+        "ix_document_chunks_document_version_id", "document_chunks", ["document_version_id"]
+    )
+    op.create_index(
+        "ix_chunk_embeddings_document_version_id", "chunk_embeddings", ["document_version_id"]
+    )
     op.create_index("ix_api_keys_user_id", "api_keys", ["user_id"])
     op.create_index(
         "ix_assistant_publications_assistant_id",
@@ -279,7 +289,9 @@ def downgrade() -> None:
     else:
         with op.batch_alter_table("tenant_quotas", schema=None) as batch_op:
             batch_op.add_column(
-                sa.Column("daily_request_limit", sa.Integer(), nullable=False, server_default="1000")
+                sa.Column(
+                    "daily_request_limit", sa.Integer(), nullable=False, server_default="1000"
+                )
             )
 
     op.drop_index("ix_public_chat_sessions_publication_id", table_name="public_chat_sessions")

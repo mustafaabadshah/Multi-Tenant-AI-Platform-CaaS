@@ -3,27 +3,31 @@
 import ipaddress
 import re
 import socket
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urlparse
+
+import httpcore
+import httpx
 
 
 class SSRFSecurityError(ValueError):
     """Raised when an outbound URL violates SSRF, private network, or network egress security policies."""
+
     pass
 
 
-FORBIDDEN_HOSTNAMES = frozenset({
-    "localhost",
-    "127.0.0.1",
-    "::1",
-    "0.0.0.0",
-    "metadata.google.internal",
-    "instance-data",
-    "169.254.169.254",
-})
+FORBIDDEN_HOSTNAMES = frozenset(
+    {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "0.0.0.0",
+        "metadata.google.internal",
+        "instance-data",
+        "169.254.169.254",
+    }
+)
 
 ALLOWED_PORTS = frozenset({80, 443})
-
-
 
 
 def verify_ip_address(ip_str: str, allow_http_for_testing: bool = False) -> None:
@@ -35,19 +39,27 @@ def verify_ip_address(ip_str: str, allow_http_for_testing: bool = False) -> None
 
     # Check loopback
     if ip.is_loopback:
-        raise SSRFSecurityError(f"Destination IP '{ip_str}' resolves to a forbidden loopback address.")
+        raise SSRFSecurityError(
+            f"Destination IP '{ip_str}' resolves to a forbidden loopback address."
+        )
 
     # Check private networks (RFC1918)
     if ip.is_private and not allow_http_for_testing:
-        raise SSRFSecurityError(f"Destination IP '{ip_str}' resolves to a forbidden private network (RFC1918).")
+        raise SSRFSecurityError(
+            f"Destination IP '{ip_str}' resolves to a forbidden private network (RFC1918)."
+        )
 
     # Check link-local addresses
     if ip.is_link_local:
-        raise SSRFSecurityError(f"Destination IP '{ip_str}' resolves to a forbidden link-local address.")
+        raise SSRFSecurityError(
+            f"Destination IP '{ip_str}' resolves to a forbidden link-local address."
+        )
 
     # Check multicast
     if ip.is_multicast:
-        raise SSRFSecurityError(f"Destination IP '{ip_str}' resolves to a forbidden multicast address.")
+        raise SSRFSecurityError(
+            f"Destination IP '{ip_str}' resolves to a forbidden multicast address."
+        )
 
     # Check reserved
     if ip.is_reserved:
@@ -55,7 +67,9 @@ def verify_ip_address(ip_str: str, allow_http_for_testing: bool = False) -> None
 
     # Cloud metadata endpoint check (169.254.169.254)
     if str(ip) == "169.254.169.254":
-        raise SSRFSecurityError("Destination IP matches AWS/GCP/Azure cloud metadata service (169.254.169.254).")
+        raise SSRFSecurityError(
+            "Destination IP matches AWS/GCP/Azure cloud metadata service (169.254.169.254)."
+        )
 
     # 0.0.0.0 / unspecified
     if ip.is_unspecified:
@@ -97,13 +111,17 @@ def validate_web_url(
     # 1. Scheme Check
     scheme = parsed.scheme.lower()
     if not allow_http_for_testing and scheme != "https":
-        raise SSRFSecurityError(f"Protocol '{scheme}' is forbidden. Only HTTPS public URLs are permitted.")
+        raise SSRFSecurityError(
+            f"Protocol '{scheme}' is forbidden. Only HTTPS public URLs are permitted."
+        )
     if scheme not in ("https", "http"):
         raise SSRFSecurityError(f"Unsupported URL scheme: '{scheme}'.")
 
     # 2. Block embedded credentials
     if parsed.username or parsed.password:
-        raise SSRFSecurityError("URLs containing embedded username or password credentials are forbidden.")
+        raise SSRFSecurityError(
+            "URLs containing embedded username or password credentials are forbidden."
+        )
 
     # 3. Hostname check
     hostname = parsed.hostname
@@ -112,7 +130,9 @@ def validate_web_url(
 
     hostname_lower = hostname.lower().strip()
     if hostname_lower in FORBIDDEN_HOSTNAMES:
-        raise SSRFSecurityError(f"Host '{hostname}' is a restricted local or cloud metadata address.")
+        raise SSRFSecurityError(
+            f"Host '{hostname}' is a restricted local or cloud metadata address."
+        )
 
     # Reject numeric/hex/octal IP obfuscation in hostname string
     if re.match(r"^(?:0x[0-9a-fA-F]+|\d+|0[0-7]+)$", hostname_lower):
@@ -121,12 +141,16 @@ def validate_web_url(
     # 4. Port Check
     port = parsed.port
     if port is not None and port not in ALLOWED_PORTS and not allow_http_for_testing:
-        raise SSRFSecurityError(f"Port {port} is not permitted. Only standard web ports (80, 443) are allowed.")
+        raise SSRFSecurityError(
+            f"Port {port} is not permitted. Only standard web ports (80, 443) are allowed."
+        )
 
     # 5. Domain allowlist check (if configured)
     if allowed_domains and allowed_domains.strip():
         allowed_list = [d.strip().lower() for d in allowed_domains.split(",") if d.strip()]
-        if allowed_list and not any(hostname_lower == d or hostname_lower.endswith(f".{d}") for d in allowed_list):
+        if allowed_list and not any(
+            hostname_lower == d or hostname_lower.endswith(f".{d}") for d in allowed_list
+        ):
             raise SSRFSecurityError(f"Host '{hostname}' is not in the allowed domains list.")
 
     # 6. DNS Resolution & All-IP validation
@@ -154,9 +178,6 @@ def validate_web_url(
 # ---------------------------------------------------------------------------
 # Connection-Level SSRF & DNS Rebinding Defense (M28.2)
 # ---------------------------------------------------------------------------
-
-import httpcore
-import httpx
 
 
 class SSRFSafeNetworkBackend(httpcore.AnyIOBackend):
@@ -205,7 +226,9 @@ class SSRFSafeNetworkBackend(httpcore.AnyIOBackend):
                 verify_ip_address(peer_ip, self.allow_http_for_testing)
         except Exception as peer_err:
             await stream.aclose()
-            raise SSRFSecurityError(f"Connection-level SSRF verification failed for peer {host}: {peer_err}") from peer_err
+            raise SSRFSecurityError(
+                f"Connection-level SSRF verification failed for peer {host}: {peer_err}"
+            ) from peer_err
 
         return stream
 

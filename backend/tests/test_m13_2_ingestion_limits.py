@@ -1,4 +1,4 @@
-﻿"""M13.2 REL-1/REL-2/REL-3 ingestion limit and event-loop protection tests.
+"""M13.2 REL-1/REL-2/REL-3 ingestion limit and event-loop protection tests.
 
 No live LLM, embedding, OCR, or network provider is used. Parsers and page
 counts are mocked; storage is an in-memory fake; the database is file-backed
@@ -448,6 +448,7 @@ def test_ooxml_page_counts_are_preflighted():
         max_document_pages=2,
     )
     assert details["document_pages"] == 1
+
 
 def test_zip_traversal_and_absolute_members_rejected():
     traversal = _make_zip([("../evil.txt", b"payload")])

@@ -103,9 +103,7 @@ class BYOKVaultService:
 
         try:
             validated_base_url = (
-                validate_custom_provider_endpoint(cred.base_url)
-                if cred.base_url
-                else None
+                validate_custom_provider_endpoint(cred.base_url) if cred.base_url else None
             )
         except ValueError as exc:
             cred.status = "UNHEALTHY"
@@ -136,7 +134,9 @@ class BYOKVaultService:
                 cred.error_message = None
             else:
                 cred.status = "UNHEALTHY"
-                cred.error_message = "Provider endpoint rejected API key (HTTP 401/403 or network failure)"
+                cred.error_message = (
+                    "Provider endpoint rejected API key (HTTP 401/403 or network failure)"
+                )
             await self.session.commit()
             return is_valid, cred.error_message
         except Exception as exc:
@@ -187,7 +187,9 @@ class BYOKVaultService:
         await self.session.commit()
         return res.rowcount > 0
 
-    async def resolve_plaintext_key(self, provider_name: str) -> tuple[Optional[str], Optional[str]]:
+    async def resolve_plaintext_key(
+        self, provider_name: str
+    ) -> tuple[Optional[str], Optional[str]]:
         """Resolve and decrypt the active or default API key and base_url for provider runtime calls."""
         p_name = provider_name.strip().lower()
         stmt = (

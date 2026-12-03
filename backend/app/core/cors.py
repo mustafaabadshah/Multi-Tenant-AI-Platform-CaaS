@@ -8,9 +8,7 @@ independent of app bootstrap.
 from app.core.config import Settings
 
 # Regex matching localhost and private LAN development origins.
-DEV_ORIGIN_REGEX = (
-    r"^https?://(localhost|127\.0\.0\.1|172\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
-)
+DEV_ORIGIN_REGEX = r"^https?://(localhost|127\.0\.0\.1|172\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
 
 # Origins always allowed for local development tooling (Next.js dev server).
 DEFAULT_DEV_ORIGINS = (

@@ -1,9 +1,9 @@
 """M28.7 Defect Closure: Web Extraction, Cache Contract, and Grounding Tests."""
 
-import pytest
 import uuid
+
 from app.services.web.extractor import WebContentExtractor
-from app.services.web.reader import WebFetchService, WebFetchResult, _WEB_CACHE
+from app.services.web.reader import _WEB_CACHE, WebFetchResult, WebFetchService
 
 
 def test_w3schools_c_for_loop_clean_extraction_without_nav_drowning():
@@ -52,7 +52,9 @@ def test_w3schools_c_for_loop_clean_extraction_without_nav_drowning():
     </body>
     </html>"""
 
-    result = WebContentExtractor.extract(html, source_url="https://www.w3schools.com/cpp/cpp_for_loop.asp")
+    result = WebContentExtractor.extract(
+        html, source_url="https://www.w3schools.com/cpp/cpp_for_loop.asp"
+    )
     assert result["status"] == "SUCCESS"
     assert result["title"] == "C++ For Loop"
     content = result["content"]
@@ -92,6 +94,7 @@ def test_web_fetch_result_contract_and_cache_consistency():
     _WEB_CACHE[(str(tenant_id), cache_url)] = (9999999999.0, cached_data)
 
     import asyncio
+
     res = asyncio.run(svc.read_webpage(cache_url, tenant_id=tenant_id))
 
     # Verify it is an instance of WebFetchResult
@@ -111,8 +114,16 @@ def test_url_detection_in_untrusted_prompt():
     import re
 
     prompts = [
-        ("Read https://www.w3schools.com/cpp/cpp_for_loop.asp and explain C++ for loops.", True, "https://www.w3schools.com/cpp/cpp_for_loop.asp"),
-        ("https://docs.python.org/3/tutorial/controlflow.html", True, "https://docs.python.org/3/tutorial/controlflow.html"),
+        (
+            "Read https://www.w3schools.com/cpp/cpp_for_loop.asp and explain C++ for loops.",
+            True,
+            "https://www.w3schools.com/cpp/cpp_for_loop.asp",
+        ),
+        (
+            "https://docs.python.org/3/tutorial/controlflow.html",
+            True,
+            "https://docs.python.org/3/tutorial/controlflow.html",
+        ),
         ("What does the page https://example.com/about say?", True, "https://example.com/about"),
         ("Check `https://example.com/ignored` in code block", False, None),
     ]
@@ -164,7 +175,10 @@ map(callbackFn, thisArg)</code></pre>
     </body>
     </html>"""
 
-    result = WebContentExtractor.extract(html, source_url="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map")
+    result = WebContentExtractor.extract(
+        html,
+        source_url="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+    )
     assert result["status"] == "SUCCESS"
     assert "Array.prototype.map()" in result["title"]
     content = result["content"]
@@ -216,7 +230,9 @@ for w in words:
     </body>
     </html>"""
 
-    result = WebContentExtractor.extract(html, source_url="https://docs.python.org/3/tutorial/controlflow.html")
+    result = WebContentExtractor.extract(
+        html, source_url="https://docs.python.org/3/tutorial/controlflow.html"
+    )
     assert result["status"] == "SUCCESS"
     content = result["content"]
 

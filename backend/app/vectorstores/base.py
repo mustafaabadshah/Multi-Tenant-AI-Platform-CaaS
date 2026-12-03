@@ -9,6 +9,7 @@ from typing import Any, Optional
 @dataclass
 class VectorPoint:
     """A point to be indexed in a vector store."""
+
     id: str  # Typically chunk UUID string
     vector: list[float]
     payload: dict[str, Any] = field(default_factory=dict)
@@ -18,6 +19,7 @@ class VectorPoint:
 @dataclass
 class VectorStoreFilter:
     """Mandatory tenant-scoped search filter."""
+
     tenant_id: uuid.UUID
     knowledge_base_ids: list[uuid.UUID]
     document_ids: Optional[list[uuid.UUID]] = None
@@ -31,6 +33,7 @@ class VectorStoreFilter:
 @dataclass
 class VectorSearchResult:
     """Standardized search candidate returned by any vector store or FTS adapter."""
+
     chunk_id: uuid.UUID
     document_id: uuid.UUID
     knowledge_base_id: uuid.UUID

@@ -18,9 +18,7 @@ class Tool(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     """First-class registered tool available to AI assistants and agentic execution runtimes."""
 
     __tablename__ = "tools"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "name", name="uq_tool_tenant_name"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "name", name="uq_tool_tenant_name"),)
 
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -44,7 +42,9 @@ class Tool(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     output_schema: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     http_config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=15, nullable=False)
-    max_response_bytes: Mapped[int] = mapped_column(Integer, default=1048576, nullable=False)  # 1MB limit
+    max_response_bytes: Mapped[int] = mapped_column(
+        Integer, default=1048576, nullable=False
+    )  # 1MB limit
 
     # Relationships
     tenant: Mapped["Tenant"] = relationship("Tenant")

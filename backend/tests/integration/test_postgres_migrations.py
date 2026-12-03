@@ -57,7 +57,9 @@ async def test_vector_column_data_type_in_postgresql(pg_session: AsyncSession):
     row = res.one_or_none()
     assert row is not None, "column 'vector' does not exist on chunk_embeddings"
     udt_name, data_type = row
-    assert udt_name == "vector", f"Expected udt_name 'vector', got '{udt_name}' (data_type={data_type})"
+    assert udt_name == "vector", (
+        f"Expected udt_name 'vector', got '{udt_name}' (data_type={data_type})"
+    )
 
 
 @pytest.mark.postgres_integration
@@ -71,4 +73,6 @@ async def test_foreign_key_and_tenant_composite_constraints(pg_session: AsyncSes
         )
     )
     fks = [row[0] for row in fk_res.fetchall()]
-    assert any("assistant" in fk.lower() for fk in fks), "Missing assistant foreign keys in PostgreSQL"
+    assert any("assistant" in fk.lower() for fk in fks), (
+        "Missing assistant foreign keys in PostgreSQL"
+    )

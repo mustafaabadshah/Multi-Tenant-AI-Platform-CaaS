@@ -8,9 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import TenantContext, get_db, require_permission
 from app.core.constants import PermissionName
-from app.models.assistant import Assistant
 from app.models.publishing import AssistantPublication
-from app.models.user import User
 from app.repositories.assistant_repository import AssistantRepository
 from app.schemas.publishing import (
     AssistantPublicationCreate,
@@ -24,7 +22,11 @@ router = APIRouter(prefix="/assistants", tags=["Assistant Publishing"])
 
 def _serialize_publication(pub: AssistantPublication) -> AssistantPublicationResponse:
     try:
-        domains = json.loads(pub.allowed_domains) if isinstance(pub.allowed_domains, str) else (pub.allowed_domains or [])
+        domains = (
+            json.loads(pub.allowed_domains)
+            if isinstance(pub.allowed_domains, str)
+            else (pub.allowed_domains or [])
+        )
     except Exception:
         domains = ["*"]
 

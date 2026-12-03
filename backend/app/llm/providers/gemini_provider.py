@@ -42,7 +42,9 @@ class GeminiLLMProvider(LLMProvider):
         return "gemini"
 
     def _resolve_api_key(self, config: LLMConfig) -> Optional[str]:
-        return config.api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        return (
+            config.api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        )
 
     def _resolve_base_url(self, config: LLMConfig) -> str:
         if config.base_url:
@@ -55,7 +57,7 @@ class GeminiLLMProvider(LLMProvider):
             raw = GEMINI_DEFAULT_MODEL
         # Normalize: strip any redundant leading "models/" to prevent /models/models/... path duplication
         if raw.startswith("models/"):
-            raw = raw[len("models/"):]
+            raw = raw[len("models/") :]
         return raw
 
     def _format_payload(self, messages: list[LLMMessage], config: LLMConfig) -> dict:
@@ -80,9 +82,7 @@ class GeminiLLMProvider(LLMProvider):
             },
         }
         if system_text.strip():
-            payload["systemInstruction"] = {
-                "parts": [{"text": system_text.strip()}]
-            }
+            payload["systemInstruction"] = {"parts": [{"text": system_text.strip()}]}
 
         return payload
 
@@ -101,7 +101,9 @@ class GeminiLLMProvider(LLMProvider):
         payload = self._format_payload(messages, config)
 
         try:
-            async with httpx.AsyncClient(timeout=config.timeout_seconds, follow_redirects=False) as client:
+            async with httpx.AsyncClient(
+                timeout=config.timeout_seconds, follow_redirects=False
+            ) as client:
                 resp = await client.post(url, headers=headers, json=payload)
 
             if resp.status_code in (400, 401, 403):
@@ -161,7 +163,9 @@ class GeminiLLMProvider(LLMProvider):
             )
 
         except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Gemini request timed out after {config.timeout_seconds}s") from exc
+            raise LLMTimeoutError(
+                f"Gemini request timed out after {config.timeout_seconds}s"
+            ) from exc
         except httpx.ConnectError as exc:
             raise LLMConnectionError(f"Failed to connect to Gemini endpoint: {exc}") from exc
 
@@ -182,10 +186,14 @@ class GeminiLLMProvider(LLMProvider):
         payload = self._format_payload(messages, config)
 
         try:
-            async with httpx.AsyncClient(timeout=config.timeout_seconds, follow_redirects=False) as client:
+            async with httpx.AsyncClient(
+                timeout=config.timeout_seconds, follow_redirects=False
+            ) as client:
                 async with client.stream("POST", url, headers=headers, json=payload) as resp:
                     if resp.status_code in (401, 403):
-                        raise LLMAuthenticationError("Gemini authentication failed. Invalid API key.")
+                        raise LLMAuthenticationError(
+                            "Gemini authentication failed. Invalid API key."
+                        )
                     elif resp.status_code == 404:
                         err_bytes = await resp.aread()
                         err_text = err_bytes.decode("utf-8", errors="ignore")
@@ -210,13 +218,15 @@ class GeminiLLMProvider(LLMProvider):
                         )
                     elif not resp.is_success:
                         err_bytes = await resp.aread()
-                        raise LLMConnectionError(f"Gemini streaming failed: HTTP {resp.status_code} - {err_bytes.decode('utf-8', errors='ignore')}")
+                        raise LLMConnectionError(
+                            f"Gemini streaming failed: HTTP {resp.status_code} - {err_bytes.decode('utf-8', errors='ignore')}"
+                        )
 
                     async for line in resp.aiter_lines():
                         line = line.strip()
                         if not line or not line.startswith("data: "):
                             continue
-                        data_str = line[len("data: "):]
+                        data_str = line[len("data: ") :]
                         if data_str == "[DONE]":
                             break
 
@@ -241,9 +251,13 @@ class GeminiLLMProvider(LLMProvider):
                             continue
 
         except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Gemini streaming timed out after {config.timeout_seconds}s") from exc
+            raise LLMTimeoutError(
+                f"Gemini streaming timed out after {config.timeout_seconds}s"
+            ) from exc
         except httpx.ConnectError as exc:
-            raise LLMConnectionError(f"Failed to connect to Gemini streaming endpoint: {exc}") from exc
+            raise LLMConnectionError(
+                f"Failed to connect to Gemini streaming endpoint: {exc}"
+            ) from exc
 
     async def list_available_models(self, api_key: Optional[str] = None) -> list[dict[str, Any]]:
         """Discover live models supported by Google Gemini for generateContent."""
@@ -265,14 +279,16 @@ class GeminiLLMProvider(LLMProvider):
                     methods = m.get("supportedGenerationMethods", [])
                     if "generateContent" in methods:
                         clean_name = m.get("name", "").replace("models/", "")
-                        supported.append({
-                            "name": clean_name,
-                            "display_name": m.get("displayName", clean_name),
-                            "description": m.get("description", ""),
-                            "input_token_limit": m.get("inputTokenLimit"),
-                            "output_token_limit": m.get("outputTokenLimit"),
-                            "supported_methods": methods,
-                        })
+                        supported.append(
+                            {
+                                "name": clean_name,
+                                "display_name": m.get("displayName", clean_name),
+                                "description": m.get("description", ""),
+                                "input_token_limit": m.get("inputTokenLimit"),
+                                "output_token_limit": m.get("outputTokenLimit"),
+                                "supported_methods": methods,
+                            }
+                        )
                 return supported
         except Exception as exc:
             logger.warning(f"Gemini model discovery error: {exc}")

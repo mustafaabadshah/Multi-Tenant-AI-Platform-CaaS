@@ -158,7 +158,9 @@ async def test_assistant_configuration_update_creates_version_snapshot(
         "response_style": "professional",
         "change_summary": "Added parental leave guidance and tuned temperature.",
     }
-    u_resp = await client.put(f"/api/v1/assistants/{assistant_id}", json=update_payload, headers=headers)
+    u_resp = await client.put(
+        f"/api/v1/assistants/{assistant_id}", json=update_payload, headers=headers
+    )
     assert u_resp.status_code == 200
     updated = u_resp.json()
     assert updated["name"] == "Acme People & Culture Guide"

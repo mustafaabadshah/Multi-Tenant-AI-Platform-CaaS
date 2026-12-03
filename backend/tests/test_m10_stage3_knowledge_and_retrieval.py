@@ -64,7 +64,9 @@ from app.vectorstores.fts_store import PostgresFTSStore
 # 1. Knowledge Base Creation and Ownership
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_01_knowledge_base_creation_and_ownership(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_01_knowledge_base_creation_and_ownership(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
     token_a = seed_data["token_a_owner"]
@@ -113,7 +115,9 @@ async def test_01_knowledge_base_creation_and_ownership(client: AsyncClient, see
 # 2. Knowledge Base Sharing Across Multiple Assistants
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_02_knowledge_base_sharing_and_multi_assistant_persistence(db_session: AsyncSession, seed_data: dict):
+async def test_02_knowledge_base_sharing_and_multi_assistant_persistence(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     user_a = seed_data["user_a_owner"]
 
@@ -136,19 +140,27 @@ async def test_02_knowledge_base_sharing_and_multi_assistant_persistence(db_sess
 
     # Verify both assistants connect to the same KB via association table
     conn_1 = (
-        await db_session.execute(
-            select(AssistantKnowledgeBase.knowledge_base_id).where(
-                AssistantKnowledgeBase.assistant_id == asst_1.id
+        (
+            await db_session.execute(
+                select(AssistantKnowledgeBase.knowledge_base_id).where(
+                    AssistantKnowledgeBase.assistant_id == asst_1.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     conn_2 = (
-        await db_session.execute(
-            select(AssistantKnowledgeBase.knowledge_base_id).where(
-                AssistantKnowledgeBase.assistant_id == asst_2.id
+        (
+            await db_session.execute(
+                select(AssistantKnowledgeBase.knowledge_base_id).where(
+                    AssistantKnowledgeBase.assistant_id == asst_2.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert kb.id in conn_1
     assert kb.id in conn_2
 
@@ -163,12 +175,16 @@ async def test_02_knowledge_base_sharing_and_multi_assistant_persistence(db_sess
 
     # Verify Assistant 2 still retains connection
     conn_2_after = (
-        await db_session.execute(
-            select(AssistantKnowledgeBase.knowledge_base_id).where(
-                AssistantKnowledgeBase.assistant_id == asst_2.id
+        (
+            await db_session.execute(
+                select(AssistantKnowledgeBase.knowledge_base_id).where(
+                    AssistantKnowledgeBase.assistant_id == asst_2.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert kb.id in conn_2_after
 
 
@@ -176,7 +192,9 @@ async def test_02_knowledge_base_sharing_and_multi_assistant_persistence(db_sess
 # 3. Document Upload Validation
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_03_document_upload_validation_and_security(db_session: AsyncSession, seed_data: dict):
+async def test_03_document_upload_validation_and_security(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     kb_repo = KnowledgeRepository(db_session, tenant_a.id)
     kb = await kb_repo.create(name="Upload Test KB", status="ACTIVE")
@@ -256,7 +274,9 @@ async def test_04_file_format_extraction_coverage():
 # 5. OCR Configuration and Graceful Handling
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_05_ocr_graceful_handling_and_scanned_detection(db_session: AsyncSession, seed_data: dict):
+async def test_05_ocr_graceful_handling_and_scanned_detection(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     doc_repo = DocumentRepository(db_session, tenant_a.id)
 
@@ -291,8 +311,13 @@ async def test_06_chunk_creation_and_metadata_preservation():
     strategy = chunking_reg.get_strategy("recursive")
 
     pages = [
-        ExtractedPage(page_number=1, text="Page 1 introduction to multi-tenancy and data isolation guidelines."),
-        ExtractedPage(page_number=2, text="Page 2 details regarding pgvector and lexical PostgreSQL search."),
+        ExtractedPage(
+            page_number=1,
+            text="Page 1 introduction to multi-tenancy and data isolation guidelines.",
+        ),
+        ExtractedPage(
+            page_number=2, text="Page 2 details regarding pgvector and lexical PostgreSQL search."
+        ),
     ]
     extracted_doc = ExtractedDocument(
         source_filename="guide.pdf",
@@ -347,7 +372,9 @@ async def test_07_duplicate_ingestion_detection(db_session: AsyncSession, seed_d
 # 8. Ingestion Job Retry and Cancellation
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_08_ingestion_job_retry_and_cancellation(client: AsyncClient, seed_data: dict, db_session: AsyncSession):
+async def test_08_ingestion_job_retry_and_cancellation(
+    client: AsyncClient, seed_data: dict, db_session: AsyncSession
+):
     tenant_a = seed_data["tenant_a"]
     token_a = seed_data["token_a_owner"]
     headers_a = {"Authorization": f"Bearer {token_a}", "X-Tenant-ID": str(tenant_a.id)}
@@ -402,7 +429,9 @@ async def test_08_ingestion_job_retry_and_cancellation(client: AsyncClient, seed
 # 9. Background Recovery and Stalled Job Reconciliation
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_09_background_recovery_and_stalled_job_reconciliation(db_session: AsyncSession, seed_data: dict):
+async def test_09_background_recovery_and_stalled_job_reconciliation(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     kb_repo = KnowledgeRepository(db_session, tenant_a.id)
     kb = await kb_repo.create(name="Recovery KB", status="ACTIVE")
@@ -433,7 +462,9 @@ async def test_09_background_recovery_and_stalled_job_reconciliation(db_session:
 # 10. Embedding Generation and Dimension Validation
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_10_embedding_generation_and_dimension_validation(db_session: AsyncSession, seed_data: dict):
+async def test_10_embedding_generation_and_dimension_validation(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     ret_repo = RetrievalRepository(db_session, tenant_a.id)
 
@@ -457,7 +488,9 @@ async def test_10_embedding_generation_and_dimension_validation(db_session: Asyn
 # 11. Vector Storage and Document Deletion Cleanup
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_11_vector_storage_and_document_deletion_cleanup(db_session: AsyncSession, seed_data: dict):
+async def test_11_vector_storage_and_document_deletion_cleanup(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     kb_repo = KnowledgeRepository(db_session, tenant_a.id)
     kb = await kb_repo.create(name="Cleanup KB", status="ACTIVE")
@@ -507,13 +540,21 @@ async def test_11_vector_storage_and_document_deletion_cleanup(db_session: Async
 
     # Verify no orphan chunks or embeddings remain
     orphan_chunks = (
-        await db_session.execute(select(DocumentChunk).where(DocumentChunk.document_id == doc.id))
-    ).scalars().all()
+        (await db_session.execute(select(DocumentChunk).where(DocumentChunk.document_id == doc.id)))
+        .scalars()
+        .all()
+    )
     assert len(orphan_chunks) == 0
 
     orphan_embs = (
-        await db_session.execute(select(ChunkEmbedding).where(ChunkEmbedding.document_id == doc.id))
-    ).scalars().all()
+        (
+            await db_session.execute(
+                select(ChunkEmbedding).where(ChunkEmbedding.document_id == doc.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
     assert len(orphan_embs) == 0
 
 
@@ -610,7 +651,9 @@ async def test_13_lexical_retrieval_scoring_and_ranking(db_session: AsyncSession
         knowledge_base_ids=[kb_id],
         is_admin=True,
     )
-    results = await fts_store.search_lexical("corporate enterprise security", filter_criteria, top_k=5)
+    results = await fts_store.search_lexical(
+        "corporate enterprise security", filter_criteria, top_k=5
+    )
     assert len(results) >= 1
     assert results[0].chunk_id == c1.id
 
@@ -650,12 +693,44 @@ async def test_15_hybrid_retrieval_and_rrf_fusion():
     chunk_sem_only = uuid.uuid4()
 
     lexical = [
-        VectorSearchResult(chunk_id=chunk_top, document_id=doc_id, knowledge_base_id=kb_id, score=0.8, content="Top match", rank=1, retrieval_source="lexical"),
-        VectorSearchResult(chunk_id=chunk_lex_only, document_id=doc_id, knowledge_base_id=kb_id, score=0.7, content="Lexical match", rank=2, retrieval_source="lexical"),
+        VectorSearchResult(
+            chunk_id=chunk_top,
+            document_id=doc_id,
+            knowledge_base_id=kb_id,
+            score=0.8,
+            content="Top match",
+            rank=1,
+            retrieval_source="lexical",
+        ),
+        VectorSearchResult(
+            chunk_id=chunk_lex_only,
+            document_id=doc_id,
+            knowledge_base_id=kb_id,
+            score=0.7,
+            content="Lexical match",
+            rank=2,
+            retrieval_source="lexical",
+        ),
     ]
     semantic = [
-        VectorSearchResult(chunk_id=chunk_top, document_id=doc_id, knowledge_base_id=kb_id, score=0.9, content="Top match", rank=1, retrieval_source="semantic"),
-        VectorSearchResult(chunk_id=chunk_sem_only, document_id=doc_id, knowledge_base_id=kb_id, score=0.75, content="Semantic match", rank=2, retrieval_source="semantic"),
+        VectorSearchResult(
+            chunk_id=chunk_top,
+            document_id=doc_id,
+            knowledge_base_id=kb_id,
+            score=0.9,
+            content="Top match",
+            rank=1,
+            retrieval_source="semantic",
+        ),
+        VectorSearchResult(
+            chunk_id=chunk_sem_only,
+            document_id=doc_id,
+            knowledge_base_id=kb_id,
+            score=0.75,
+            content="Semantic match",
+            rank=2,
+            retrieval_source="semantic",
+        ),
     ]
 
     fused, diag = reciprocal_rank_fusion(lexical, semantic, k=60, top_k=5)
@@ -687,12 +762,16 @@ async def test_16_empty_document_allowlist_fails_closed(db_session: AsyncSession
 # 17. Cross-Tenant Retrieval Denial (Adversarial Test)
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_17_cross_tenant_retrieval_denial_adversarial(db_session: AsyncSession, seed_data: dict):
+async def test_17_cross_tenant_retrieval_denial_adversarial(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     tenant_b = seed_data["tenant_b"]
 
     # Tenant B creates confidential document with highly relevant content
-    kb_b = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_b.id, name="Tenant B Secrets", status="ACTIVE")
+    kb_b = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_b.id, name="Tenant B Secrets", status="ACTIVE"
+    )
     db_session.add(kb_b)
     doc_b = Document(
         id=uuid.uuid4(),
@@ -728,7 +807,9 @@ async def test_17_cross_tenant_retrieval_denial_adversarial(db_session: AsyncSes
 # 18. Assistant-Level Knowledge Authorization
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_18_assistant_level_knowledge_authorization(db_session: AsyncSession, seed_data: dict):
+async def test_18_assistant_level_knowledge_authorization(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     user_a = seed_data["user_a_owner"]
 
@@ -746,12 +827,16 @@ async def test_18_assistant_level_knowledge_authorization(db_session: AsyncSessi
     await db_session.commit()
 
     connected_ids = (
-        await db_session.execute(
-            select(AssistantKnowledgeBase.knowledge_base_id).where(
-                AssistantKnowledgeBase.assistant_id == asst.id
+        (
+            await db_session.execute(
+                select(AssistantKnowledgeBase.knowledge_base_id).where(
+                    AssistantKnowledgeBase.assistant_id == asst.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert kb1.id in connected_ids
     assert kb2.id not in connected_ids
 
@@ -760,7 +845,9 @@ async def test_18_assistant_level_knowledge_authorization(db_session: AsyncSessi
 # 19. Public Assistant Knowledge Restriction
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_19_public_assistant_restricted_knowledge_denial(db_session: AsyncSession, seed_data: dict):
+async def test_19_public_assistant_restricted_knowledge_denial(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
 
     authorizer = RetrievalAuthorizer(db_session, tenant_a.id)

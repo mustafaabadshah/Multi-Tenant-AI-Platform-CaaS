@@ -1,46 +1,49 @@
 """M28.10 Automated Test Suite: Provider Robustness, Citation Integrity, Research Quality, and Search Reliability."""
 
-import json
 import uuid
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from app.llm.base import (
-    LLMAuthenticationError,
-    LLMConfig,
-    LLMConnectionError,
-    LLMMessage,
-    LLMModelUnavailableError,
-    LLMRateLimitError,
-    LLMResponseInvalidError,
-    LLMStreamInterruptedError,
-    LLMTimeoutError,
-    LLMToolCallUnsupportedError,
-)
-from app.llm.providers.openai_provider import OpenAICompatibleLLMProvider as OpenAIProvider
+import pytest
+
 from app.assistant_runtime.context import build_rag_context
 from app.assistant_runtime.runtime import (
     filter_substantive_relevance,
     format_user_facing_error,
 )
+from app.llm.base import (
+    LLMAuthenticationError,
+    LLMConfig,
+    LLMConnectionError,
+    LLMMessage,
+    LLMRateLimitError,
+    LLMResponseInvalidError,
+    LLMStreamInterruptedError,
+    LLMTimeoutError,
+)
+from app.llm.providers.openai_provider import OpenAICompatibleLLMProvider as OpenAIProvider
 from app.services.web.search import (
     ArxivSearchProvider,
-    BraveSearchProvider,
-    MockSearchProvider,
     WebSearchService,
 )
 from app.vectorstores.base import VectorSearchResult
-
 
 # ---------------------------------------------------------------------------
 # 1. Provider Robustness Tests (KeyError: 'choices' Defect Closure)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_openai_provider_missing_choices_raises_typed_error():
     """Verify that a provider response missing 'choices' raises LLMResponseInvalidError, never KeyError."""
     provider = OpenAIProvider()
-    fake_config = LLMConfig(provider="omniroute", api_key="test-key", model="test-model", temperature=0.7, max_tokens=100, timeout_seconds=5)
+    fake_config = LLMConfig(
+        provider="omniroute",
+        api_key="test-key",
+        model="test-model",
+        temperature=0.7,
+        max_tokens=100,
+        timeout_seconds=5,
+    )
 
     # Simulate HTTP 200 with missing choices key
     mock_resp = MagicMock()
@@ -58,7 +61,14 @@ async def test_openai_provider_missing_choices_raises_typed_error():
 async def test_openai_provider_empty_choices_raises_typed_error():
     """Verify that a provider response with empty choices array raises LLMResponseInvalidError."""
     provider = OpenAIProvider()
-    fake_config = LLMConfig(provider="omniroute", api_key="test-key", model="test-model", temperature=0.7, max_tokens=100, timeout_seconds=5)
+    fake_config = LLMConfig(
+        provider="omniroute",
+        api_key="test-key",
+        model="test-model",
+        temperature=0.7,
+        max_tokens=100,
+        timeout_seconds=5,
+    )
 
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -74,12 +84,22 @@ async def test_openai_provider_empty_choices_raises_typed_error():
 async def test_openai_provider_http200_error_payload_raises_typed_error():
     """Verify that an HTTP 200 response with an error payload raises LLMResponseInvalidError."""
     provider = OpenAIProvider()
-    fake_config = LLMConfig(provider="omniroute", api_key="test-key", model="test-model", temperature=0.7, max_tokens=100, timeout_seconds=5)
+    fake_config = LLMConfig(
+        provider="omniroute",
+        api_key="test-key",
+        model="test-model",
+        temperature=0.7,
+        max_tokens=100,
+        timeout_seconds=5,
+    )
 
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.json.return_value = {
-        "error": {"message": "Invalid request or rate limit exceeded", "type": "invalid_request_error"}
+        "error": {
+            "message": "Invalid request or rate limit exceeded",
+            "type": "invalid_request_error",
+        }
     }
 
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
@@ -93,13 +113,20 @@ async def test_openai_provider_http200_error_payload_raises_typed_error():
 async def test_openai_provider_streaming_usage_only_chunk_does_not_crash():
     """Verify that an SSE frame with only token usage statistics (no choices) is safely skipped without KeyError."""
     provider = OpenAIProvider()
-    fake_config = LLMConfig(provider="omniroute", api_key="test-key", model="test-model", temperature=0.7, max_tokens=100, timeout_seconds=5)
+    fake_config = LLMConfig(
+        provider="omniroute",
+        api_key="test-key",
+        model="test-model",
+        temperature=0.7,
+        max_tokens=100,
+        timeout_seconds=5,
+    )
 
     # Simulate SSE stream with a normal delta chunk, a usage-only chunk, and [DONE]
     sse_lines = [
         b'data: {"choices": [{"delta": {"content": "Hello world"}}]}\n',
         b'data: {"usage": {"prompt_tokens": 12, "completion_tokens": 2, "total_tokens": 14}}\n',
-        b'data: [DONE]\n',
+        b"data: [DONE]\n",
     ]
 
     async def mock_aiter_lines():
@@ -114,7 +141,9 @@ async def test_openai_provider_streaming_usage_only_chunk_does_not_crash():
     with patch("httpx.AsyncClient.send", new_callable=AsyncMock) as mock_send:
         mock_send.return_value = mock_resp
         chunks = []
-        async for chunk in provider.generate_stream([LLMMessage(role="user", content="Hi")], fake_config):
+        async for chunk in provider.generate_stream(
+            [LLMMessage(role="user", content="Hi")], fake_config
+        ):
             chunks.append(chunk)
 
         assert len(chunks) == 2
@@ -126,7 +155,14 @@ async def test_openai_provider_streaming_usage_only_chunk_does_not_crash():
 async def test_openai_provider_streaming_error_frame_raises_stream_interrupted():
     """Verify that an SSE frame containing an error object raises LLMStreamInterruptedError."""
     provider = OpenAIProvider()
-    fake_config = LLMConfig(provider="omniroute", api_key="test-key", model="test-model", temperature=0.7, max_tokens=100, timeout_seconds=5)
+    fake_config = LLMConfig(
+        provider="omniroute",
+        api_key="test-key",
+        model="test-model",
+        temperature=0.7,
+        max_tokens=100,
+        timeout_seconds=5,
+    )
 
     sse_lines = [
         b'data: {"choices": [{"delta": {"content": "Starting response..."}}]}\n',
@@ -145,7 +181,9 @@ async def test_openai_provider_streaming_error_frame_raises_stream_interrupted()
     with patch("httpx.AsyncClient.send", new_callable=AsyncMock) as mock_send:
         mock_send.return_value = mock_resp
         with pytest.raises(LLMStreamInterruptedError) as exc_info:
-            async for _ in provider.generate_stream([LLMMessage(role="user", content="Hi")], fake_config):
+            async for _ in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], fake_config
+            ):
                 pass
         assert "GPU worker terminated" in str(exc_info.value)
 
@@ -154,27 +192,46 @@ async def test_openai_provider_streaming_error_frame_raises_stream_interrupted()
 # 2. Safe Error Presentation Tests (Phase 3.4)
 # ---------------------------------------------------------------------------
 
+
 def test_format_user_facing_error_replaces_raw_choices_keyerror():
     """Verify that a raw KeyError('choices') is translated into a helpful nontechnical message."""
     raw_error = KeyError("choices")
     msg = format_user_facing_error(raw_error)
     assert "choices" not in msg
-    assert "invalid response format" in msg.lower() or "unexpected response structure" in msg.lower()
+    assert (
+        "invalid response format" in msg.lower() or "unexpected response structure" in msg.lower()
+    )
 
 
 def test_format_user_facing_error_typed_exceptions():
     """Verify that typed provider exceptions are translated into clear, actionable messages."""
-    assert "invalid response" in format_user_facing_error(LLMResponseInvalidError("Malformed JSON")).lower()
-    assert "interrupted" in format_user_facing_error(LLMStreamInterruptedError("Connection dropped")).lower()
-    assert "authentication failed" in format_user_facing_error(LLMAuthenticationError("Bad token")).lower()
-    assert "rate limit reached" in format_user_facing_error(LLMRateLimitError("429 Too Many Requests")).lower()
+    assert (
+        "invalid response"
+        in format_user_facing_error(LLMResponseInvalidError("Malformed JSON")).lower()
+    )
+    assert (
+        "interrupted"
+        in format_user_facing_error(LLMStreamInterruptedError("Connection dropped")).lower()
+    )
+    assert (
+        "authentication failed"
+        in format_user_facing_error(LLMAuthenticationError("Bad token")).lower()
+    )
+    assert (
+        "rate limit reached"
+        in format_user_facing_error(LLMRateLimitError("429 Too Many Requests")).lower()
+    )
     assert "timed out" in format_user_facing_error(LLMTimeoutError("Read timeout")).lower()
-    assert "could not connect" in format_user_facing_error(LLMConnectionError("Connection refused")).lower()
+    assert (
+        "could not connect"
+        in format_user_facing_error(LLMConnectionError("Connection refused")).lower()
+    )
 
 
 # ---------------------------------------------------------------------------
 # 3. Relevance & Context Selection (Phase 5: C++ vs Solar Isolation)
 # ---------------------------------------------------------------------------
+
 
 def test_filter_substantive_relevance_cpp_query_rejects_solar_paper():
     """Verify that a general C++ query rejects solar irradiance forecasting chunks."""
@@ -227,7 +284,9 @@ def test_filter_substantive_relevance_solar_query_rejects_cpp_chunks():
     )
 
     results = [solar_chunk, cpp_chunk]
-    filtered = filter_substantive_relevance("Which model should I use next for solar irradiance forecasting?", results)
+    filtered = filter_substantive_relevance(
+        "Which model should I use next for solar irradiance forecasting?", results
+    )
 
     assert len(filtered) == 1
     assert filtered[0].document_title == "Solar_irradiance__TechScience.pdf"
@@ -236,6 +295,7 @@ def test_filter_substantive_relevance_solar_query_rejects_cpp_chunks():
 # ---------------------------------------------------------------------------
 # 4. Citation Integrity & True Coordinate Provenance (Phase 4)
 # ---------------------------------------------------------------------------
+
 
 def test_context_builder_no_fabricated_bounding_boxes_or_page_one():
     """Verify that build_rag_context does NOT synthesize fake bounding boxes or default to page 1."""
@@ -290,12 +350,19 @@ def test_context_builder_preserves_genuine_extracted_bounding_box():
     assert len(citations) == 1
     cit = citations[0]
     assert cit["page_number"] == 3
-    assert cit["bounding_box"] == {"page": 3, "x": 100.5, "y": 200.0, "width": 350.0, "height": 120.0}
+    assert cit["bounding_box"] == {
+        "page": 3,
+        "x": 100.5,
+        "y": 200.0,
+        "width": 350.0,
+        "height": 120.0,
+    }
 
 
 # ---------------------------------------------------------------------------
 # 5. Scientific Forecasting Rigor Guidelines (Phase 7)
 # ---------------------------------------------------------------------------
+
 
 def test_context_system_prompt_contains_forecasting_causal_leakage_guidelines():
     """Verify that the assembled system prompt strictly instructs causal forecasting constraints and baselines."""
@@ -317,6 +384,7 @@ def test_context_system_prompt_contains_forecasting_causal_leakage_guidelines():
 # ---------------------------------------------------------------------------
 # 6. Web Search Reliability & Honest State (Phase 6)
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_arxiv_search_provider_parses_atom_feed():

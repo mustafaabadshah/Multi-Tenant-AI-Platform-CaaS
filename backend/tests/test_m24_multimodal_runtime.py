@@ -1,6 +1,7 @@
 """Tests for M24 Multimodal Agentic Runtime integrating text, attachments, speech, and citations."""
 
 import uuid
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -21,11 +22,20 @@ from app.services.conversation_attachment_service import ConversationAttachmentS
 @pytest.fixture
 async def multimodal_test_setup(db_session: AsyncSession):
     tenant = Tenant(id=uuid.uuid4(), name="Multimodal Tenant", slug=f"multi-{uuid.uuid4().hex[:6]}")
-    user = User(id=uuid.uuid4(), email=f"multi_user_{uuid.uuid4().hex[:6]}@example.com", hashed_password="pw", full_name="Multimodal User")
+    user = User(
+        id=uuid.uuid4(),
+        email=f"multi_user_{uuid.uuid4().hex[:6]}@example.com",
+        hashed_password="pw",
+        full_name="Multimodal User",
+    )
     db_session.add_all([tenant, user])
     await db_session.flush()
 
-    role = (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value))).scalars().first()
+    role = (
+        (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value)))
+        .scalars()
+        .first()
+    )
     mem = TenantMembership(id=uuid.uuid4(), tenant_id=tenant.id, user_id=user.id, role_id=role.id)
     db_session.add(mem)
 
@@ -107,6 +117,7 @@ async def test_multimodal_speech_transcription_then_stream_chat(
 
     # 1. Transcribe spoken audio
     from app.services.speech.mock import create_mock_wav
+
     audio_wav = create_mock_wav(duration_seconds=1.0)
     transcribe_resp = await client.post(
         "/api/v1/speech/transcribe",

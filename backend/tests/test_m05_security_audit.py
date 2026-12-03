@@ -279,7 +279,10 @@ async def test_unauthorized_role_escalation_blocked(
         json={"email": "new_owner@companya.com", "role": SystemRole.TENANT_OWNER.value},
     )
     assert res_invite_owner.status_code == 403
-    assert "only workspace owners can assign owner privileges" in res_invite_owner.json()["detail"].lower()
+    assert (
+        "only workspace owners can assign owner privileges"
+        in res_invite_owner.json()["detail"].lower()
+    )
 
     # 3. Org Admin attempts to invite a user as platform_superadmin -> 403 Forbidden
     res_invite_super = await client.post(
@@ -605,7 +608,9 @@ async def test_in_tenant_conversation_privacy_between_employees(
     assert res_get.status_code == 404
 
     # 2. GET messages -> 404
-    res_msgs = await client.get(f"/api/v1/conversations/{conv_alice.id}/messages", headers=andy_headers)
+    res_msgs = await client.get(
+        f"/api/v1/conversations/{conv_alice.id}/messages", headers=andy_headers
+    )
     assert res_msgs.status_code == 404
 
     # 3. DELETE conversation -> 404

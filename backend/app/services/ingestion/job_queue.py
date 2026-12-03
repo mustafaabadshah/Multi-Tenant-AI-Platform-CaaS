@@ -221,7 +221,9 @@ async def claim_next_job(session: AsyncSession) -> uuid.UUID | None:
     return None
 
 
-def _append_recovery_note(job_metadata: dict[str, Any] | None, note: dict[str, Any]) -> dict[str, Any]:
+def _append_recovery_note(
+    job_metadata: dict[str, Any] | None, note: dict[str, Any]
+) -> dict[str, Any]:
     metadata = dict(job_metadata or {})
     notes = list(metadata.get("lease_recovery_notes") or [])
     notes.append(note)

@@ -16,11 +16,12 @@ from app.services.tools.http_runner import execute_custom_http_tool
 from app.services.tools.ssrf import validate_outbound_url
 
 
-
 class ToolRegistryService:
     """Manages tool registration, schema discovery, and safe execution."""
 
-    def __init__(self, session: AsyncSession, tenant_id: uuid.UUID, user_id: Optional[uuid.UUID] = None):
+    def __init__(
+        self, session: AsyncSession, tenant_id: uuid.UUID, user_id: Optional[uuid.UUID] = None
+    ):
         self.session = session
         self.tenant_id = tenant_id
         self.user_id = user_id
@@ -32,49 +33,49 @@ class ToolRegistryService:
         # 1. Built-in Tools
         if not tool_type or tool_type.upper() == "BUILTIN":
             for b in BUILTIN_TOOL_DEFINITIONS:
-                all_tools.append({
-                    "id": f"builtin_{b['name']}",
-                    "name": b["name"],
-                    "display_name": b["display_name"],
-                    "description": b["description"],
-                    "namespace": b["namespace"],
-                    "tool_type": b["tool_type"],
-                    "risk_level": b["risk_level"],
-                    "requires_approval": b["requires_approval"],
-                    "is_enabled": True,
-                    "version": "1.0.0",
-                    "input_schema": b["input_schema"],
-                    "output_schema": b["output_schema"],
-                    "http_config": {},
-                })
+                all_tools.append(
+                    {
+                        "id": f"builtin_{b['name']}",
+                        "name": b["name"],
+                        "display_name": b["display_name"],
+                        "description": b["description"],
+                        "namespace": b["namespace"],
+                        "tool_type": b["tool_type"],
+                        "risk_level": b["risk_level"],
+                        "requires_approval": b["requires_approval"],
+                        "is_enabled": True,
+                        "version": "1.0.0",
+                        "input_schema": b["input_schema"],
+                        "output_schema": b["output_schema"],
+                        "http_config": {},
+                    }
+                )
 
         # 2. Database Registered Tools (Custom HTTP + MCP)
-        stmt = (
-            select(Tool)
-            .where(Tool.tenant_id == self.tenant_id)
-            .order_by(Tool.created_at.desc())
-        )
+        stmt = select(Tool).where(Tool.tenant_id == self.tenant_id).order_by(Tool.created_at.desc())
         if tool_type and tool_type.upper() != "BUILTIN":
             stmt = stmt.where(Tool.tool_type == tool_type.upper())
 
         rows = (await self.session.execute(stmt)).scalars().all()
         for r in rows:
-            all_tools.append({
-                "id": str(r.id),
-                "name": r.name,
-                "display_name": r.display_name,
-                "description": r.description,
-                "namespace": r.namespace,
-                "tool_type": r.tool_type,
-                "risk_level": r.risk_level,
-                "requires_approval": r.requires_approval,
-                "is_enabled": r.is_enabled,
-                "version": r.version,
-                "input_schema": r.input_schema,
-                "output_schema": r.output_schema,
-                "http_config": r.http_config,
-                "created_at": r.created_at.isoformat() if r.created_at else None,
-            })
+            all_tools.append(
+                {
+                    "id": str(r.id),
+                    "name": r.name,
+                    "display_name": r.display_name,
+                    "description": r.description,
+                    "namespace": r.namespace,
+                    "tool_type": r.tool_type,
+                    "risk_level": r.risk_level,
+                    "requires_approval": r.requires_approval,
+                    "is_enabled": r.is_enabled,
+                    "version": r.version,
+                    "input_schema": r.input_schema,
+                    "output_schema": r.output_schema,
+                    "http_config": r.http_config,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+            )
 
         return all_tools
 
@@ -104,7 +105,9 @@ class ToolRegistryService:
             t_uuid = uuid.UUID(tool_id_or_name)
             stmt = select(Tool).where(Tool.id == t_uuid, Tool.tenant_id == self.tenant_id)
         except (ValueError, TypeError):
-            stmt = select(Tool).where(Tool.name == tool_id_or_name, Tool.tenant_id == self.tenant_id)
+            stmt = select(Tool).where(
+                Tool.name == tool_id_or_name, Tool.tenant_id == self.tenant_id
+            )
 
         record = (await self.session.execute(stmt)).scalar_one_or_none()
         if not record:
@@ -159,7 +162,6 @@ class ToolRegistryService:
             "headers": headers or {},
         }
 
-
         tool = Tool(
             tenant_id=self.tenant_id,
             user_id=self.user_id,
@@ -204,15 +206,19 @@ class ToolRegistryService:
         # 3. Built-in web reader (Milestone 27)
         if tool_id_or_name in ("web_read_url", "builtin_web_read_url"):
             from app.services.web.reader import get_web_fetch_service
+
             url = str(arguments.get("url", "")).strip()
             max_length = int(arguments.get("max_length", 20000))
             service = get_web_fetch_service()
-            result = await service.read_webpage(url, tenant_id=self.tenant_id, max_text_length=max_length)
+            result = await service.read_webpage(
+                url, tenant_id=self.tenant_id, max_text_length=max_length
+            )
             return result.to_dict()
 
         # 4. Built-in web search (Milestone 27)
         if tool_id_or_name in ("web_search", "builtin_web_search"):
             from app.services.web.search import get_web_search_service
+
             query = str(arguments.get("query", "")).strip()
             count = int(arguments.get("count", 5))
             service = get_web_search_service()
@@ -222,6 +228,7 @@ class ToolRegistryService:
         # 5. Built-in save to knowledge base (Milestone 27)
         if tool_id_or_name in ("web_save_to_kb", "builtin_web_save_to_kb"):
             from app.services.web.kb_saver import WebKBSaveService, WebSaveMode
+
             url = str(arguments.get("url", "")).strip()
             kb_id_str = str(arguments.get("knowledge_base_id", "")).strip()
             if not kb_id_str:
@@ -230,7 +237,9 @@ class ToolRegistryService:
             title = arguments.get("title")
             notes = arguments.get("notes")
             mode_str = str(arguments.get("storage_mode", "REFERENCE")).upper()
-            storage_mode = WebSaveMode.FULL_CONTENT if mode_str == "FULL_CONTENT" else WebSaveMode.REFERENCE
+            storage_mode = (
+                WebSaveMode.FULL_CONTENT if mode_str == "FULL_CONTENT" else WebSaveMode.REFERENCE
+            )
 
             kb_saver = WebKBSaveService(self.session, self.tenant_id, self.user_id)
             return await kb_saver.save_web_source_to_kb(
@@ -265,4 +274,6 @@ class ToolRegistryService:
                 allow_http_for_testing=allow_http_for_testing,
             )
 
-        raise ValueError(f"Execution for tool type '{tool['tool_type']}' not supported in this runtime.")
+        raise ValueError(
+            f"Execution for tool type '{tool['tool_type']}' not supported in this runtime."
+        )

@@ -119,13 +119,21 @@ async def test_qdrant_upsert_and_filtered_search(qdrant_store: QdrantVectorStore
     p1 = VectorPoint(
         id=str(cid1),
         vector=v1,
-        payload={"document_id": str(doc_id), "content": "Retrieval Augmented Generation with LLMs", "embedding_version": 1},
+        payload={
+            "document_id": str(doc_id),
+            "content": "Retrieval Augmented Generation with LLMs",
+            "embedding_version": 1,
+        },
         dimensions=384,
     )
     p2 = VectorPoint(
         id=str(cid2),
         vector=v2,
-        payload={"document_id": str(doc_id), "content": "Database sharding and replication architectures", "embedding_version": 1},
+        payload={
+            "document_id": str(doc_id),
+            "content": "Database sharding and replication architectures",
+            "embedding_version": 1,
+        },
         dimensions=384,
     )
 
@@ -159,7 +167,11 @@ async def test_qdrant_cross_tenant_payload_isolation(qdrant_store: QdrantVectorS
     p = VectorPoint(
         id=str(uuid.uuid4()),
         vector=v,
-        payload={"document_id": str(uuid.uuid4()), "content": "Confidential Tenant A Strategy", "embedding_version": 1},
+        payload={
+            "document_id": str(uuid.uuid4()),
+            "content": "Confidential Tenant A Strategy",
+            "embedding_version": 1,
+        },
         dimensions=384,
     )
     await qdrant_store.upsert([p], tenant_a, kb_a)

@@ -79,7 +79,7 @@ async def test_failed_request_reservation_release(seed_data: dict, db_session: A
 @pytest.mark.asyncio
 async def test_strict_byok_policy_no_silent_fallback(seed_data: dict, db_session: AsyncSession):
     """Verify that assistants using commercial providers without a BYOK key immediately fail with an actionable error.
-    
+
     The platform must NEVER silently fall back to platform-funded credentials.
     """
     tenant = seed_data["tenant_a"]

@@ -26,10 +26,15 @@ CANONICAL_ASSIGNABLE_ROLES = [
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("bad_role", ["manager", "admin", "super_admin", "ROOT", "org-owner"])
-async def test_invite_with_unsupported_role_values_rejected(client: AsyncClient, seed_data: dict, bad_role: str):
+async def test_invite_with_unsupported_role_values_rejected(
+    client: AsyncClient, seed_data: dict, bad_role: str
+):
     resp = await client.post(
         "/api/v1/members/invite",
-        headers={"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
         json={"email": f"bad_{bad_role.replace('-', '_')}@companya.com", "role": bad_role},
     )
     assert resp.status_code == 400
@@ -38,10 +43,15 @@ async def test_invite_with_unsupported_role_values_rejected(client: AsyncClient,
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("role", CANONICAL_ASSIGNABLE_ROLES)
-async def test_invite_with_canonical_roles_accepted(client: AsyncClient, seed_data: dict, role: str):
+async def test_invite_with_canonical_roles_accepted(
+    client: AsyncClient, seed_data: dict, role: str
+):
     resp = await client.post(
         "/api/v1/members/invite",
-        headers={"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
         json={"email": f"invite_{role}@companya.com", "role": role},
     )
     assert resp.status_code == 201, resp.text
@@ -54,7 +64,10 @@ async def test_invite_with_canonical_roles_accepted(client: AsyncClient, seed_da
 async def test_invite_defaults_to_employee_role(client: AsyncClient, seed_data: dict):
     resp = await client.post(
         "/api/v1/members/invite",
-        headers={"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
         json={"email": "defaultrole@companya.com"},
     )
     assert resp.status_code == 201, resp.text
@@ -94,10 +107,15 @@ async def test_non_owner_cannot_assign_owner_or_superadmin_via_invite(
 
 
 @pytest.mark.asyncio
-async def test_invite_creates_membership_only_in_inviting_tenant(client: AsyncClient, seed_data: dict):
+async def test_invite_creates_membership_only_in_inviting_tenant(
+    client: AsyncClient, seed_data: dict
+):
     resp = await client.post(
         "/api/v1/members/invite",
-        headers={"Authorization": f"Bearer {seed_data['token_b_owner']}", "X-Tenant-ID": str(seed_data["tenant_b"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_b_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_b"].id),
+        },
         json={"email": "scoped@companyb.com", "role": SystemRole.EMPLOYEE.value},
     )
     assert resp.status_code == 201, resp.text
@@ -105,14 +123,20 @@ async def test_invite_creates_membership_only_in_inviting_tenant(client: AsyncCl
 
     list_a = await client.get(
         "/api/v1/members",
-        headers={"Authorization": f"Bearer {seed_data['token_a_owner']}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
     )
     assert list_a.status_code == 200
     assert all(m["id"] != new_member_id for m in list_a.json())
 
     list_b = await client.get(
         "/api/v1/members",
-        headers={"Authorization": f"Bearer {seed_data['token_b_owner']}", "X-Tenant-ID": str(seed_data["tenant_b"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_b_owner']}",
+            "X-Tenant-ID": str(seed_data["tenant_b"].id),
+        },
     )
     assert list_b.status_code == 200
     assert any(m["id"] == new_member_id for m in list_b.json())
@@ -122,7 +146,10 @@ async def test_invite_creates_membership_only_in_inviting_tenant(client: AsyncCl
 async def test_employee_cannot_invite_members(client: AsyncClient, seed_data: dict):
     resp = await client.post(
         "/api/v1/members/invite",
-        headers={"Authorization": f"Bearer {seed_data['token_a_employee']}", "X-Tenant-ID": str(seed_data["tenant_a"].id)},
+        headers={
+            "Authorization": f"Bearer {seed_data['token_a_employee']}",
+            "X-Tenant-ID": str(seed_data["tenant_a"].id),
+        },
         json={"email": "nope@companya.com", "role": SystemRole.EMPLOYEE.value},
     )
     assert resp.status_code == 403

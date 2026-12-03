@@ -28,8 +28,12 @@ class AuthSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         index=True,
     )
     refresh_token_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    previous_refresh_token_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
-    session_family_id: Mapped[uuid.UUID] = mapped_column(default=uuid.uuid4, nullable=False, index=True)
+    previous_refresh_token_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    session_family_id: Mapped[uuid.UUID] = mapped_column(
+        default=uuid.uuid4, nullable=False, index=True
+    )
 
     user_agent: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     ip_address: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -43,7 +47,9 @@ class AuthSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         default=lambda: datetime.now(UTC),
         nullable=False,
     )
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="auth_sessions")

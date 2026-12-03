@@ -36,7 +36,9 @@ class DOCXParser(DocumentParser):
         """Validate ZIP container signature (PK\x03\x04)."""
         return content.startswith(b"PK\x03\x04")
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
         sections: list[ExtractedSection] = []
@@ -125,7 +127,8 @@ class DOCXParser(DocumentParser):
 
         return ExtractedDocument(
             source_filename=filename,
-            mime_type=mime_type or "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            mime_type=mime_type
+            or "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             parser_name=self.parser_name,
             parser_version=self.parser_version,
             title=title,

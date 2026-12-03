@@ -26,7 +26,9 @@ class ProviderCredential(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, Timestamp
 
     __tablename__ = "provider_credentials"
     __table_args__ = (
-        UniqueConstraint("tenant_id", "provider_name", "display_name", name="uq_tenant_provider_display"),
+        UniqueConstraint(
+            "tenant_id", "provider_name", "display_name", name="uq_tenant_provider_display"
+        ),
     )
 
     provider_name: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
@@ -38,7 +40,9 @@ class ProviderCredential(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, Timestamp
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="HEALTHY", nullable=False)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    last_tested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_tested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Relationships
     tenant: Mapped["Tenant"] = relationship("Tenant")

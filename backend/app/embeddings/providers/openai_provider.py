@@ -59,7 +59,12 @@ class OpenAICompatibleProvider(EmbeddingProvider):
         if not base_url.endswith("/v1"):
             base_url = base_url.rstrip("/") + "/v1" if not base_url.endswith("/v1") else base_url
 
-        api_key = config.api_key or settings.OMNIROUTE_API_KEY or settings.OPENAI_API_KEY or "omniroute-local"
+        api_key = (
+            config.api_key
+            or settings.OMNIROUTE_API_KEY
+            or settings.OPENAI_API_KEY
+            or "omniroute-local"
+        )
         endpoint = f"{base_url.rstrip('/')}/embeddings"
         return endpoint, api_key
 
@@ -100,11 +105,17 @@ class OpenAICompatibleProvider(EmbeddingProvider):
                 if resp.status_code == 429:
                     logger.warning(f"Rate limited by {self._name} on attempt {attempt + 1}")
                 elif resp.status_code in (401, 403):
-                    raise PermissionError(f"Authentication failed with {self._name} at {endpoint}: {resp.text}")
+                    raise PermissionError(
+                        f"Authentication failed with {self._name} at {endpoint}: {resp.text}"
+                    )
                 elif resp.status_code >= 500:
-                    logger.warning(f"Server error {resp.status_code} from {self._name}: {resp.text}")
+                    logger.warning(
+                        f"Server error {resp.status_code} from {self._name}: {resp.text}"
+                    )
                 else:
-                    raise RuntimeError(f"Embedding request failed [{resp.status_code}]: {resp.text}")
+                    raise RuntimeError(
+                        f"Embedding request failed [{resp.status_code}]: {resp.text}"
+                    )
 
             except (httpx.TimeoutException, httpx.NetworkError) as err:
                 logger.warning(f"Network error on attempt {attempt + 1}: {err}")
@@ -116,7 +127,9 @@ class OpenAICompatibleProvider(EmbeddingProvider):
                 delay = (2**attempt) * 0.5 + random.uniform(0.1, 0.5)
                 await asyncio.sleep(delay)
 
-        raise TimeoutError(f"Failed to fetch embeddings from {endpoint} after {max_retries + 1} attempts.")
+        raise TimeoutError(
+            f"Failed to fetch embeddings from {endpoint} after {max_retries + 1} attempts."
+        )
 
     async def embed_text(self, text: str, config: EmbeddingProviderConfig) -> EmbeddingResult:
         embeddings, tokens = await self._request_embeddings([text], config)
@@ -134,7 +147,9 @@ class OpenAICompatibleProvider(EmbeddingProvider):
         self, texts: list[str], config: EmbeddingProviderConfig
     ) -> BatchEmbeddingResult:
         if not texts:
-            return BatchEmbeddingResult(embeddings=[], total_tokens=0, model=config.model_name, dimensions=0)
+            return BatchEmbeddingResult(
+                embeddings=[], total_tokens=0, model=config.model_name, dimensions=0
+            )
 
         batch_size = max(1, config.batch_size or settings.EMBEDDING_BATCH_SIZE)
         all_embeddings: list[list[float]] = []

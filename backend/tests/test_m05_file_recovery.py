@@ -67,7 +67,9 @@ def temp_storage_env():
 
 
 @pytest.mark.asyncio
-async def test_paired_file_and_database_backup_and_restore(recovery_session: AsyncSession, temp_storage_env: dict):
+async def test_paired_file_and_database_backup_and_restore(
+    recovery_session: AsyncSession, temp_storage_env: dict
+):
     """Executes Stage F4 end-to-end paired disaster recovery test covering 5 file formats."""
     storage_dir = temp_storage_env["storage"]
     backup_dir = temp_storage_env["backup"]
@@ -111,7 +113,8 @@ async def test_paired_file_and_database_backup_and_restore(recovery_session: Asy
         },
         {
             "filename": "specifications.docx",
-            "content": b"PK\x03\x04\x14\x00\x00\x00\x08\x00" + b"[Content_Types].xml fake docx payload",
+            "content": b"PK\x03\x04\x14\x00\x00\x00\x08\x00"
+            + b"[Content_Types].xml fake docx payload",
             "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         },
         {

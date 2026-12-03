@@ -11,6 +11,7 @@ Introduces:
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0013_m17_durable_quota_reservations"
@@ -23,18 +24,24 @@ def upgrade() -> None:
     op.create_table(
         "quota_reservations",
         sa.Column("id", sa.Uuid(), primary_key=True, nullable=False),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("tokens_reserved", sa.Integer(), server_default="500", nullable=False),
         sa.Column("status", sa.String(20), server_default="ACTIVE", nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("released_at", sa.DateTime(timezone=True), nullable=True),
     )
 
     op.create_index("ix_quota_reservations_tenant_id", "quota_reservations", ["tenant_id"])
     op.create_index("ix_quota_reservations_status", "quota_reservations", ["status"])
-    op.create_index("ix_quota_reservations_tenant_status", "quota_reservations", ["tenant_id", "status"])
+    op.create_index(
+        "ix_quota_reservations_tenant_status", "quota_reservations", ["tenant_id", "status"]
+    )
     op.create_index("ix_quota_reservations_expires_at", "quota_reservations", ["expires_at"])
     op.create_index("ix_quota_reservations_created_at", "quota_reservations", ["created_at"])
 

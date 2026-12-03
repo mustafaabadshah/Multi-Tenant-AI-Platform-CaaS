@@ -109,13 +109,22 @@ class ParserRegistry:
                 if isinstance(parser, (HTMLParser, ImageParser)):
                     continue
                 # Reject if content signature is an explicit binary executable
-                if detected_mime in ("application/x-msdownload", "application/x-executable", "application/x-sharedlib", "application/x-dosexec"):
+                if detected_mime in (
+                    "application/x-msdownload",
+                    "application/x-executable",
+                    "application/x-sharedlib",
+                    "application/x-dosexec",
+                ):
                     continue
                 return parser
 
         # 4. Check for parsers matching detected MIME type
         for parser in self._parsers:
-            if not isinstance(parser, HTMLParser) and detected_mime in parser.supported_mime_types and parser.validate(content, filename):
+            if (
+                not isinstance(parser, HTMLParser)
+                and detected_mime in parser.supported_mime_types
+                and parser.validate(content, filename)
+            ):
                 return parser
 
         # 5. General parser validation fallback
@@ -125,6 +134,7 @@ class ParserRegistry:
                     return parser
 
         from app.services.ingestion.limits import UnsupportedFormatError
+
         raise UnsupportedFormatError(
             f"Unsupported document format: extension '{ext}', detected MIME '{detected_mime}'. "
             f"Supported extensions: {', '.join(sorted(self.get_supported_extensions()))}"

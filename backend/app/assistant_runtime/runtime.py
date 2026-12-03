@@ -15,8 +15,6 @@ from app.assistant_runtime.context import build_rag_context, normalize_markdown
 from app.assistant_runtime.intent import (
     classify_user_intent,
     resolve_knowledge_mode,
-    SourceIntent,
-    KnowledgeMode,
 )
 from app.llm import LLMConfig, get_llm_registry
 from app.llm.base import LLMMessage, LLMToolCallUnsupportedError
@@ -33,7 +31,6 @@ from app.services.tools.approval_service import ToolApprovalService
 from app.services.tools.registry import ToolRegistryService
 from app.vectorstores.base import VectorSearchResult
 
-
 logger = logging.getLogger("mmaip.assistant_runtime")
 
 
@@ -45,9 +42,16 @@ def format_sse(event: str, data: dict[str, Any]) -> str:
 def sanitize_error_message(err_msg: str) -> str:
     """Redact sensitive credentials, API keys, and secret tokens from error messages."""
     sanitized = re.sub(r"(sk-[a-zA-Z0-9_\-]{8,})", "[REDACTED_API_KEY]", err_msg)
-    sanitized = re.sub(r"(Bearer\s+)[a-zA-Z0-9_\-\.]{8,}", r"\1[REDACTED_TOKEN]", sanitized, flags=re.IGNORECASE)
+    sanitized = re.sub(
+        r"(Bearer\s+)[a-zA-Z0-9_\-\.]{8,}", r"\1[REDACTED_TOKEN]", sanitized, flags=re.IGNORECASE
+    )
     sanitized = re.sub(r"TEST_SECRET_[A-Z0-9_]+", "[REDACTED_SECRET]", sanitized)
-    sanitized = re.sub(r"(password|pwd|secret|api_key|token)\s*=\s*['\"]?[^'\"\s]+['\"]?", r"\1=[REDACTED]", sanitized, flags=re.IGNORECASE)
+    sanitized = re.sub(
+        r"(password|pwd|secret|api_key|token)\s*=\s*['\"]?[^'\"\s]+['\"]?",
+        r"\1=[REDACTED]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
     return sanitized
 
 
@@ -63,6 +67,7 @@ def format_user_facing_error(e: Exception, sanitized_diag: str = "") -> str:
         LLMTimeoutError,
         LLMToolCallUnsupportedError,
     )
+
     if isinstance(e, LLMResponseInvalidError):
         return "Couldn't generate a response because the AI provider returned an invalid response. Please retry or check the configured model."
     if isinstance(e, LLMStreamInterruptedError):
@@ -92,7 +97,9 @@ def format_user_facing_error(e: Exception, sanitized_diag: str = "") -> str:
     return "Couldn't generate a response due to an AI provider error. Please retry."
 
 
-def filter_substantive_relevance(user_query: str, results: list[VectorSearchResult]) -> list[VectorSearchResult]:
+def filter_substantive_relevance(
+    user_query: str, results: list[VectorSearchResult]
+) -> list[VectorSearchResult]:
     """Filter retrieved candidates so unrelated documents do not contaminate the response.
 
     1. If the user asks a general capability or conversational query (e.g. 'Do you have knowledge of C++?'),
@@ -106,14 +113,80 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
 
     q_lower = user_query.lower()
     stopwords = {
-        "what", "have", "you", "does", "this", "about", "with", "from", "help",
-        "know", "knowledge", "knolge", "knowlege", "tell", "explain", "model", "using", "used", "use",
-        "next", "which", "should", "would", "could", "there", "their", "where",
-        "when", "that", "this", "some", "many", "more", "most", "been", "being",
-        "were", "will", "your", "mine", "read", "tool", "show", "give", "please",
-        "like", "need", "for", "in", "on", "at", "to", "of", "by", "an", "the",
-        "and", "or", "is", "are", "was", "be", "do", "did", "further", "can",
-        "hello", "hi", "hey", "good", "morning", "afternoon", "evening", "thanks",
+        "what",
+        "have",
+        "you",
+        "does",
+        "this",
+        "about",
+        "with",
+        "from",
+        "help",
+        "know",
+        "knowledge",
+        "knolge",
+        "knowlege",
+        "tell",
+        "explain",
+        "model",
+        "using",
+        "used",
+        "use",
+        "next",
+        "which",
+        "should",
+        "would",
+        "could",
+        "there",
+        "their",
+        "where",
+        "when",
+        "that",
+        "this",
+        "some",
+        "many",
+        "more",
+        "most",
+        "been",
+        "being",
+        "were",
+        "will",
+        "your",
+        "mine",
+        "read",
+        "tool",
+        "show",
+        "give",
+        "please",
+        "like",
+        "need",
+        "for",
+        "in",
+        "on",
+        "at",
+        "to",
+        "of",
+        "by",
+        "an",
+        "the",
+        "and",
+        "or",
+        "is",
+        "are",
+        "was",
+        "be",
+        "do",
+        "did",
+        "further",
+        "can",
+        "hello",
+        "hi",
+        "hey",
+        "good",
+        "morning",
+        "afternoon",
+        "evening",
+        "thanks",
     }
     raw_tokens = re.findall(r"[a-zA-Z0-9\+#]{2,}", q_lower)
     salient_keywords = [t for t in raw_tokens if t not in stopwords]
@@ -140,18 +213,34 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
     is_meta_or_capability = any(
         p in q_lower
         for p in (
-            "what knolge", "what knowledge", "what can you do", "what are you built for",
-            "capabilities", "what is your purpose", "who are you",
+            "what knolge",
+            "what knowledge",
+            "what can you do",
+            "what are you built for",
+            "capabilities",
+            "what is your purpose",
+            "who are you",
         )
     ) and not any(
         d in q_lower
-        for d in ("in my", "in our", "in the paper", "in the document", "in the pdf", "uploaded", "attached", "study materials")
+        for d in (
+            "in my",
+            "in our",
+            "in the paper",
+            "in the document",
+            "in the pdf",
+            "uploaded",
+            "attached",
+            "study materials",
+        )
     )
 
     filtered: list[VectorSearchResult] = []
     for r in results:
         meta = r.metadata if isinstance(r.metadata, dict) else {}
-        is_web = meta.get("source_type") == "web" or (r.document_id and str(r.document_id).startswith("http"))
+        is_web = meta.get("source_type") == "web" or (
+            r.document_id and str(r.document_id).startswith("http")
+        )
         if is_web:
             filtered.append(r)
             continue
@@ -160,31 +249,37 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
         doc_title = (r.document_title or "").lower()
 
         # Check for keyword matches in chunk or document title
-        has_keyword_match = any(st in chunk_text or st in doc_title for st in expanded_search_terms) if expanded_search_terms else False
+        has_keyword_match = (
+            any(st in chunk_text or st in doc_title for st in expanded_search_terms)
+            if expanded_search_terms
+            else False
+        )
 
         score = r.score if r.score is not None else 0.0
         sem_score = meta.get("semantic_score") or 0.0
 
         # For pure capability inquiries, do not attach unrelated background document candidates
         if is_meta_or_capability and not has_keyword_match:
-            logger.info(f"Discarding background candidate '{r.document_title}' for capability inquiry")
+            logger.info(
+                f"Discarding background candidate '{r.document_title}' for capability inquiry"
+            )
             continue
 
         if has_keyword_match:
             filtered.append(r)
         elif not salient_keywords:
             # Pure conversational query without salient search terms
-            logger.info(f"Discarding candidate '{r.document_title}' for conversational query without salient keywords")
+            logger.info(
+                f"Discarding candidate '{r.document_title}' for conversational query without salient keywords"
+            )
         elif sem_score >= 0.65 or score >= 0.70:
             filtered.append(r)
         else:
-            logger.info(f"Filtering out unrelated candidate '{r.document_title}' for query '{user_query[:50]}'")
+            logger.info(
+                f"Filtering out unrelated candidate '{r.document_title}' for query '{user_query[:50]}'"
+            )
 
     return filtered
-
-
-
-
 
 
 class AssistantRuntime:
@@ -244,6 +339,7 @@ class AssistantRuntime:
 
         # Resolve effective model and provider (support user in-chat model switching)
         from app.llm.capabilities import get_model_capability_registry
+
         cap_reg = get_model_capability_registry()
 
         effective_provider = asst.llm_provider
@@ -277,7 +373,10 @@ class AssistantRuntime:
                     yield format_sse("message_error", {"error": err_msg})
                     return
 
-            if known_model and ("retired" in (known_model.description or "").lower() or "retired" in (known_model.display_name or "").lower()):
+            if known_model and (
+                "retired" in (known_model.description or "").lower()
+                or "retired" in (known_model.display_name or "").lower()
+            ):
                 err_msg = (
                     f"The model '{model_override}' has been retired by {effective_provider}. "
                     f"Please select 'auto' or an active supported model."
@@ -346,8 +445,7 @@ class AssistantRuntime:
         )
         hist_rows = (await self.session.execute(hist_stmt)).scalars().all()
         conversation_history = [
-            {"role": m.sender_type, "content": m.content}
-            for m in reversed(hist_rows)
+            {"role": m.sender_type, "content": m.content} for m in reversed(hist_rows)
         ]
 
         # Scan conversation history for shared URLs so follow-up questions retain link context
@@ -384,8 +482,6 @@ class AssistantRuntime:
         citations_data: list[dict[str, Any]] = []
         explicit_web_chunks: list[VectorSearchResult] = []
         academic_search_chunks: list[VectorSearchResult] = []
-        academic_search_triggered = False
-        academic_search_query = ""
         academic_search_comparison = False
         request_execution_ledger: dict[str, Any] = {}
         web_preflight_triggered = False
@@ -408,16 +504,31 @@ class AssistantRuntime:
                 # If user refers to an earlier link/URL without pasting it again
                 refers_to_past_link = any(
                     kw in lower_msg
-                    for kw in ("link", "url", "website", "site", "webpage", "page", "earlier", "previous", "given", "shared", "above")
+                    for kw in (
+                        "link",
+                        "url",
+                        "website",
+                        "site",
+                        "webpage",
+                        "page",
+                        "earlier",
+                        "previous",
+                        "given",
+                        "shared",
+                        "above",
+                    )
                 )
                 if refers_to_past_link:
                     from urllib.parse import urlparse
+
                     matched_url = None
                     for u in conversation_urls:
                         parsed = urlparse(u)
                         domain_parts = [
-                            p for p in parsed.netloc.lower().split(".")
-                            if len(p) > 2 and p not in ("www", "com", "org", "net", "edu", "gov", "io")
+                            p
+                            for p in parsed.netloc.lower().split(".")
+                            if len(p) > 2
+                            and p not in ("www", "com", "org", "net", "edu", "gov", "io")
                         ]
                         if any(dp in lower_msg for dp in domain_parts):
                             matched_url = u
@@ -428,22 +539,33 @@ class AssistantRuntime:
                 lower_msg = user_message.lower()
                 # Treat any URL present or referenced in untrusted message as an explicit web reading request
                 # unless explicitly commanded to ignore it
-                is_explicit_read = not bool(re.search(r"\b(?:don't|do not|ignore)\b.*\b(?:url|link|page|web)\b", lower_msg))
+                is_explicit_read = not bool(
+                    re.search(r"\b(?:don't|do not|ignore)\b.*\b(?:url|link|page|web)\b", lower_msg)
+                )
                 if is_explicit_read:
                     web_preflight_triggered = True
                     yield format_sse("web_reading_started", {"url": target_url})
                     try:
-                        from app.services.web.reader import get_web_fetch_service
-                        from app.services.web.context_store import get_web_context_store, WebPageContext
                         from datetime import datetime, timezone
+
+                        from app.services.web.context_store import (
+                            WebPageContext,
+                            get_web_context_store,
+                        )
+                        from app.services.web.reader import get_web_fetch_service
 
                         web_svc = get_web_fetch_service(tenant_id=self.tenant_id)
                         fetch_res = await web_svc.read_webpage(target_url, tenant_id=self.tenant_id)
 
                         extracted_body = fetch_res.get("extracted_text", "").strip()
-                        if fetch_res.get("status") in ("SUCCESS", "FALLBACK_PARSED") and extracted_body:
+                        if (
+                            fetch_res.get("status") in ("SUCCESS", "FALLBACK_PARSED")
+                            and extracted_body
+                        ):
                             canonical_url = fetch_res.get("canonical_url") or target_url
-                            page_title = fetch_res.get("title") or fetch_res.get("domain") or canonical_url
+                            page_title = (
+                                fetch_res.get("title") or fetch_res.get("domain") or canonical_url
+                            )
                             domain = fetch_res.get("domain") or ""
 
                             web_store = get_web_context_store()
@@ -459,16 +581,22 @@ class AssistantRuntime:
                                     retrieved_at=datetime.now(timezone.utc),
                                 ),
                             )
-                            yield format_sse("web_source_discovered", {
-                                "url": canonical_url,
-                                "title": page_title,
-                                "domain": domain,
-                                "status": "SUCCESS",
-                            })
-                            yield format_sse("web_reading_completed", {
-                                "url": canonical_url,
-                                "title": page_title,
-                            })
+                            yield format_sse(
+                                "web_source_discovered",
+                                {
+                                    "url": canonical_url,
+                                    "title": page_title,
+                                    "domain": domain,
+                                    "status": "SUCCESS",
+                                },
+                            )
+                            yield format_sse(
+                                "web_reading_completed",
+                                {
+                                    "url": canonical_url,
+                                    "title": page_title,
+                                },
+                            )
 
                             # Inject up to 12,000 characters of clean extracted article/code context
                             web_chunk = VectorSearchResult(
@@ -491,17 +619,21 @@ class AssistantRuntime:
                         else:
                             error_reason = (
                                 fetch_res.get("description")
-                                if fetch_res.get("description") and fetch_res.get("status") != "SUCCESS"
+                                if fetch_res.get("description")
+                                and fetch_res.get("status") != "SUCCESS"
                                 else (
                                     "Webpage content was empty or protected by anti-bot measures"
                                     if fetch_res.get("status") == "SUCCESS"
                                     else fetch_res.get("status", "Page unreachable")
                                 )
                             )
-                            yield format_sse("web_reading_failed", {
-                                "url": target_url,
-                                "error": error_reason,
-                            })
+                            yield format_sse(
+                                "web_reading_failed",
+                                {
+                                    "url": target_url,
+                                    "error": error_reason,
+                                },
+                            )
                             web_preflight_notice = (
                                 f"WEB NOTICE: The requested webpage ({target_url}) could not be retrieved "
                                 f"due to: {error_reason}. Inform the user clearly that this specific webpage could not be accessed, "
@@ -509,10 +641,13 @@ class AssistantRuntime:
                             )
                     except Exception as pre_err:
                         logger.warning(f"Error in web URL preflight: {pre_err}")
-                        yield format_sse("web_reading_failed", {
-                            "url": target_url,
-                            "error": str(pre_err),
-                        })
+                        yield format_sse(
+                            "web_reading_failed",
+                            {
+                                "url": target_url,
+                                "error": str(pre_err),
+                            },
+                        )
 
         # 4a2. Deterministic Academic Literature Preflight (M28.12)
         # If user explicitly asks to search for papers, arXiv preprints, or academic studies,
@@ -522,17 +657,21 @@ class AssistantRuntime:
                 detect_academic_search_intent,
                 execute_academic_search_preflight,
             )
-            is_acad, acad_query, acad_comp, acad_recent = detect_academic_search_intent(user_message)
+
+            is_acad, acad_query, acad_comp, acad_recent = detect_academic_search_intent(
+                user_message
+            )
             if is_acad and acad_query:
-                academic_search_triggered = True
-                academic_search_query = acad_query
                 academic_search_comparison = acad_comp
                 request_execution_ledger["academic_search"] = acad_query
-                yield format_sse("academic_search_started", {
-                    "query": acad_query,
-                    "comparison": acad_comp,
-                    "recent": acad_recent,
-                })
+                yield format_sse(
+                    "academic_search_started",
+                    {
+                        "query": acad_query,
+                        "comparison": acad_comp,
+                        "recent": acad_recent,
+                    },
+                )
                 try:
                     acad_chunks = await execute_academic_search_preflight(
                         query=acad_query,
@@ -542,16 +681,22 @@ class AssistantRuntime:
                     )
                     academic_search_chunks.extend(acad_chunks)
                     for ac in acad_chunks:
-                        yield format_sse("web_source_discovered", {
-                            "url": ac.document_id,
-                            "title": ac.document_title,
-                            "domain": "arxiv.org",
-                            "status": "SUCCESS",
-                        })
-                    yield format_sse("academic_search_completed", {
-                        "query": acad_query,
-                        "paper_count": len(acad_chunks),
-                    })
+                        yield format_sse(
+                            "web_source_discovered",
+                            {
+                                "url": ac.document_id,
+                                "title": ac.document_title,
+                                "domain": "arxiv.org",
+                                "status": "SUCCESS",
+                            },
+                        )
+                    yield format_sse(
+                        "academic_search_completed",
+                        {
+                            "query": acad_query,
+                            "paper_count": len(acad_chunks),
+                        },
+                    )
                 except Exception as acad_err:
                     logger.warning(f"Error in academic search preflight: {acad_err}")
 
@@ -582,13 +727,16 @@ class AssistantRuntime:
                 if is_public:
                     # Public access boundary: only retrieve chunks from documents with access_level == "PUBLIC"
                     from app.models.knowledge import Document
+
                     pub_doc_stmt = select(Document.id).where(
                         Document.knowledge_base_id.in_(authorized_kb_ids),
                         Document.tenant_id == self.tenant_id,
                         Document.access_level == "PUBLIC",
                         Document.status != "DELETED",
                     )
-                    target_doc_ids = list((await self.session.execute(pub_doc_stmt)).scalars().all())
+                    target_doc_ids = list(
+                        (await self.session.execute(pub_doc_stmt)).scalars().all()
+                    )
 
                 search_resp = await retrieval_svc.search(
                     query=user_message,
@@ -599,12 +747,22 @@ class AssistantRuntime:
                 )
                 retrieved_results = search_resp.results
                 trace.retrieval_metadata = search_resp.diagnostics
-                retrieval_span.set_attribute("timing_ms", search_resp.diagnostics.get("timing_ms", {}))
-                retrieval_span.set_attribute("vector_store", search_resp.diagnostics.get("vector_store"))
-                retrieval_span.set_attribute("candidates_found", search_resp.diagnostics.get("candidates_found", 0))
-                retrieval_span.set_attribute("authorized_count", search_resp.diagnostics.get("authorized_count", 0))
-            
-            retrieval_span.set_attribute("candidate_kbs", len(authorized_kb_ids) if authorized_kb_ids else 0)
+                retrieval_span.set_attribute(
+                    "timing_ms", search_resp.diagnostics.get("timing_ms", {})
+                )
+                retrieval_span.set_attribute(
+                    "vector_store", search_resp.diagnostics.get("vector_store")
+                )
+                retrieval_span.set_attribute(
+                    "candidates_found", search_resp.diagnostics.get("candidates_found", 0)
+                )
+                retrieval_span.set_attribute(
+                    "authorized_count", search_resp.diagnostics.get("authorized_count", 0)
+                )
+
+            retrieval_span.set_attribute(
+                "candidate_kbs", len(authorized_kb_ids) if authorized_kb_ids else 0
+            )
             retrieval_span.set_attribute("results_count", len(retrieved_results))
             retrieval_span.finish()
             trace.retrieved_chunk_count = len(retrieved_results)
@@ -612,7 +770,10 @@ class AssistantRuntime:
         # 4b. Chat-Scoped Conversation Attachment Retrieval (M22)
         if not is_public:
             try:
-                from app.services.conversation_attachment_service import ConversationAttachmentService
+                from app.services.conversation_attachment_service import (
+                    ConversationAttachmentService,
+                )
+
                 att_svc = ConversationAttachmentService(self.session, self.tenant_id)
                 att_results = await att_svc.search_attachment_chunks(
                     conversation_id=conversation_id,
@@ -629,11 +790,14 @@ class AssistantRuntime:
         if not is_public:
             try:
                 from app.services.web.context_store import get_web_context_store
+
                 web_store = get_web_context_store()
                 cached_pages = web_store.get_pages(conversation_id)
                 if cached_pages:
                     for cp in cached_pages:
-                        if not any(r.document_id == str(cp.canonical_url) for r in retrieved_results):
+                        if not any(
+                            r.document_id == str(cp.canonical_url) for r in retrieved_results
+                        ):
                             web_chunk = VectorSearchResult(
                                 chunk_id=str(uuid.uuid5(uuid.NAMESPACE_URL, cp.canonical_url)),
                                 document_id=str(cp.canonical_url),
@@ -659,15 +823,19 @@ class AssistantRuntime:
             sem = c_meta.get("semantic_score") or 0.0
             rrf = c_meta.get("rrf_score") or 0.0
             sc = cand.score or 0.0
-            return bool(sc >= 0.70 or sem >= 0.45 or rrf >= 0.012 or (cand.retrieval_source == "hybrid" and sc >= 0.012))
+            return bool(
+                sc >= 0.70
+                or sem >= 0.45
+                or rrf >= 0.012
+                or (cand.retrieval_source == "hybrid" and sc >= 0.012)
+            )
 
         # Academic preflight results take precedence for paper search requests.
         if academic_search_chunks:
             if academic_search_comparison:
-                kb_comparison_chunks = [
-                    r for r in retrieved_results
-                    if _is_substantive_match(r)
-                ][:2]
+                kb_comparison_chunks = [r for r in retrieved_results if _is_substantive_match(r)][
+                    :2
+                ]
                 retrieved_results = academic_search_chunks[:2] + kb_comparison_chunks
             else:
                 retrieved_results = academic_search_chunks[:3]
@@ -675,25 +843,32 @@ class AssistantRuntime:
             lower_user_msg = user_message.lower()
             wants_comparison = any(
                 w in lower_user_msg
-                for w in ("document", "file", "kb", "knowledge base", "compare", "pdf", "attachment", "both")
+                for w in (
+                    "document",
+                    "file",
+                    "kb",
+                    "knowledge base",
+                    "compare",
+                    "pdf",
+                    "attachment",
+                    "both",
+                )
             )
             if wants_comparison:
                 retrieved_results = explicit_web_chunks + [
-                    r for r in retrieved_results
-                    if _is_substantive_match(r)
+                    r for r in retrieved_results if _is_substantive_match(r)
                 ]
             else:
                 retrieved_results = explicit_web_chunks
         elif web_preflight_triggered and web_preflight_notice:
             # When explicit URL failed to fetch, discard unrelated KB matches unless comparison was asked
             lower_user_msg = user_message.lower()
-            if not any(w in lower_user_msg for w in ("document", "file", "kb", "knowledge base", "compare")):
+            if not any(
+                w in lower_user_msg for w in ("document", "file", "kb", "knowledge base", "compare")
+            ):
                 retrieved_results = []
             else:
-                retrieved_results = [
-                    r for r in retrieved_results
-                    if _is_substantive_match(r)
-                ]
+                retrieved_results = [r for r in retrieved_results if _is_substantive_match(r)]
 
         # Resolve enabled tools for active assistant configuration before context assembly
         tools_cfg = asst.tools_config or {}
@@ -706,13 +881,24 @@ class AssistantRuntime:
         if enabled_ids is not None:
             augmented_enabled = set(enabled_ids)
             # When any web capability (search/save) is enabled, ensure web_read_url is also permitted
-            if any(w in augmented_enabled for w in ("web_search", "builtin_web_search", "web_save_to_kb", "builtin_web_save_to_kb")):
+            if any(
+                w in augmented_enabled
+                for w in (
+                    "web_search",
+                    "builtin_web_search",
+                    "web_save_to_kb",
+                    "builtin_web_save_to_kb",
+                )
+            ):
                 augmented_enabled.add("builtin_web_read_url")
                 augmented_enabled.add("web_read_url")
 
             raw_tools = [
-                t for t in raw_tools
-                if t["id"] in augmented_enabled or t["name"] in augmented_enabled or f"builtin_{t['name']}" in augmented_enabled
+                t
+                for t in raw_tools
+                if t["id"] in augmented_enabled
+                or t["name"] in augmented_enabled
+                or f"builtin_{t['name']}" in augmented_enabled
             ]
 
         from app.llm.capabilities import get_model_capability_registry
@@ -851,7 +1037,9 @@ class AssistantRuntime:
                             full_content_chunks.append(chunk.content_delta)
                             yield format_sse("token", {"delta": chunk.content_delta})
                 except LLMToolCallUnsupportedError as tc_err:
-                    logger.warning(f"Provider tool-choice conflict or unsupported tools for trace {trace.trace_id}: {tc_err}")
+                    logger.warning(
+                        f"Provider tool-choice conflict or unsupported tools for trace {trace.trace_id}: {tc_err}"
+                    )
                     gen_span.set_attribute("tool_choice_error", str(tc_err))
                     if llm_config.tools and not fallback_attempted:
                         fallback_attempted = True
@@ -874,57 +1062,95 @@ class AssistantRuntime:
                     break
 
                 # Append assistant message with tool_calls for valid OpenAI/Groq multi-turn schema
-                messages.append(LLMMessage(
-                    role="assistant",
-                    content="",
-                    tool_calls=[
-                        {
-                            "id": tc.get("id", f"call_{tc_idx}"),
-                            "type": "function",
-                            "function": {
-                                "name": tc.get("name"),
-                                "arguments": json.dumps(tc.get("arguments", {})) if isinstance(tc.get("arguments"), dict) else str(tc.get("arguments", "")),
-                            },
-                        }
-                        for tc_idx, tc in enumerate(pending_tool_calls)
-                    ],
-                ))
+                messages.append(
+                    LLMMessage(
+                        role="assistant",
+                        content="",
+                        tool_calls=[
+                            {
+                                "id": tc.get("id", f"call_{tc_idx}"),
+                                "type": "function",
+                                "function": {
+                                    "name": tc.get("name"),
+                                    "arguments": json.dumps(tc.get("arguments", {}))
+                                    if isinstance(tc.get("arguments"), dict)
+                                    else str(tc.get("arguments", "")),
+                                },
+                            }
+                            for tc_idx, tc in enumerate(pending_tool_calls)
+                        ],
+                    )
+                )
 
                 pause_for_approval = False
                 for tc in pending_tool_calls:
                     tc_name = tc.get("name")
                     tc_args = tc.get("arguments", {})
                     tc_id = tc.get("id")
-                    yield format_sse("tool_call_proposed", {"tool_name": tc_name, "arguments": tc_args})
+                    yield format_sse(
+                        "tool_call_proposed", {"tool_name": tc_name, "arguments": tc_args}
+                    )
 
                     tool_def = next((t for t in raw_tools if t["name"] == tc_name), None)
                     if not tool_def:
-                        logger.warning(f"Rejecting unregistered or unauthorized tool '{tc_name}' for tenant {self.tenant_id}")
-                        yield format_sse("tool_call_failed", {
-                            "tool_name": tc_name,
-                            "error": f"Tool '{tc_name}' is not registered or not permitted.",
-                        })
-                        messages.append(LLMMessage(role="tool", content=f"Error: Tool '{tc_name}' is not registered or not permitted.", tool_call_id=tc_id))
+                        logger.warning(
+                            f"Rejecting unregistered or unauthorized tool '{tc_name}' for tenant {self.tenant_id}"
+                        )
+                        yield format_sse(
+                            "tool_call_failed",
+                            {
+                                "tool_name": tc_name,
+                                "error": f"Tool '{tc_name}' is not registered or not permitted.",
+                            },
+                        )
+                        messages.append(
+                            LLMMessage(
+                                role="tool",
+                                content=f"Error: Tool '{tc_name}' is not registered or not permitted.",
+                                tool_call_id=tc_id,
+                            )
+                        )
                         continue
 
                     # Avoid duplicate academic search if preflight already executed it
                     if tc_name == "web_search" and "academic_search" in request_execution_ledger:
                         search_q = tc_args.get("query", "").lower()
                         prev_q = request_execution_ledger["academic_search"].lower()
-                        if not search_q or search_q in prev_q or prev_q in search_q or any(w in search_q for w in prev_q.split()):
-                            logger.info(f"Skipping duplicate academic search tool execution for '{search_q}'.")
-                            summary = json.dumps({
-                                "status": "ALREADY_COMPLETED",
-                                "message": f"Academic search for '{request_execution_ledger['academic_search']}' has already been executed and verified preprint literature is provided in the knowledge base context. Please synthesize using the provided literature.",
-                            })
-                            yield format_sse("tool_call_completed", {"tool_name": tc_name, "result_summary": "Preflight search results already in context"})
-                            messages.append(LLMMessage(role="tool", content=summary, tool_call_id=tc_id))
+                        if (
+                            not search_q
+                            or search_q in prev_q
+                            or prev_q in search_q
+                            or any(w in search_q for w in prev_q.split())
+                        ):
+                            logger.info(
+                                f"Skipping duplicate academic search tool execution for '{search_q}'."
+                            )
+                            summary = json.dumps(
+                                {
+                                    "status": "ALREADY_COMPLETED",
+                                    "message": f"Academic search for '{request_execution_ledger['academic_search']}' has already been executed and verified preprint literature is provided in the knowledge base context. Please synthesize using the provided literature.",
+                                }
+                            )
+                            yield format_sse(
+                                "tool_call_completed",
+                                {
+                                    "tool_name": tc_name,
+                                    "result_summary": "Preflight search results already in context",
+                                },
+                            )
+                            messages.append(
+                                LLMMessage(role="tool", content=summary, tool_call_id=tc_id)
+                            )
                             continue
 
                     requires_approval = tool_def.get("requires_approval", False)
                     risk_level = tool_def.get("risk_level", "READ_ONLY")
 
-                    if requires_approval or risk_level in ("WRITE", "HIGH_RISK") or require_approval_all:
+                    if (
+                        requires_approval
+                        or risk_level in ("WRITE", "HIGH_RISK")
+                        or require_approval_all
+                    ):
                         approval_svc = ToolApprovalService(self.session, self.tenant_id)
                         appr = await approval_svc.request_approval(
                             conversation_id=conversation_id,
@@ -934,13 +1160,16 @@ class AssistantRuntime:
                             tool_name=tc_name,
                             arguments=tc_args,
                         )
-                        yield format_sse("tool_approval_required", {
-                            "approval_id": str(appr.id),
-                            "tool_name": tc_name,
-                            "arguments": tc_args,
-                            "token": appr.approval_token,
-                            "expires_at": appr.expires_at.isoformat(),
-                        })
+                        yield format_sse(
+                            "tool_approval_required",
+                            {
+                                "approval_id": str(appr.id),
+                                "tool_name": tc_name,
+                                "arguments": tc_args,
+                                "token": appr.approval_token,
+                                "expires_at": appr.expires_at.isoformat(),
+                            },
+                        )
                         approval_prompt = f"⚠️ Action '{tc_name}' requires human approval before proceeding. Approval request ID: {appr.id}"
                         full_content_chunks.append(approval_prompt)
                         pause_for_approval = True
@@ -952,7 +1181,11 @@ class AssistantRuntime:
                         tool_id_to_run = tool_def["id"]
                         exec_result = await tool_svc.execute_tool(tool_id_to_run, tc_args)
                         duration_ms = int((time.perf_counter() - t_start) * 1000)
-                        summary = json.dumps(exec_result.get("data", exec_result)) if isinstance(exec_result, dict) else str(exec_result)
+                        summary = (
+                            json.dumps(exec_result.get("data", exec_result))
+                            if isinstance(exec_result, dict)
+                            else str(exec_result)
+                        )
 
                         inv_log = ToolInvocationLog(
                             tenant_id=self.tenant_id,
@@ -971,17 +1204,39 @@ class AssistantRuntime:
                         self.session.add(inv_log)
                         await self.session.commit()
 
-                        yield format_sse("tool_call_completed", {"tool_name": tc_name, "result_summary": summary[:500]})
-                        messages.append(LLMMessage(role="tool", content=summary, tool_call_id=tc_id))
+                        yield format_sse(
+                            "tool_call_completed",
+                            {"tool_name": tc_name, "result_summary": summary[:500]},
+                        )
+                        messages.append(
+                            LLMMessage(role="tool", content=summary, tool_call_id=tc_id)
+                        )
 
                         # M27: Web Source Discovered Hook
-                        if tc_name == "web_read_url" and isinstance(exec_result, dict) and exec_result.get("status") == "SUCCESS":
+                        if (
+                            tc_name == "web_read_url"
+                            and isinstance(exec_result, dict)
+                            and exec_result.get("status") == "SUCCESS"
+                        ):
                             try:
-                                from app.services.web.context_store import get_web_context_store, WebPageContext
                                 from datetime import datetime, timezone
+
+                                from app.services.web.context_store import (
+                                    WebPageContext,
+                                    get_web_context_store,
+                                )
+
                                 web_store = get_web_context_store()
-                                canonical_url = exec_result.get("canonical_url") or exec_result.get("url") or tc_args.get("url", "")
-                                page_title = exec_result.get("title") or exec_result.get("hostname") or canonical_url
+                                canonical_url = (
+                                    exec_result.get("canonical_url")
+                                    or exec_result.get("url")
+                                    or tc_args.get("url", "")
+                                )
+                                page_title = (
+                                    exec_result.get("title")
+                                    or exec_result.get("hostname")
+                                    or canonical_url
+                                )
                                 web_store.store_page(
                                     conversation_id=conversation_id,
                                     page=WebPageContext(
@@ -994,34 +1249,49 @@ class AssistantRuntime:
                                         retrieved_at=datetime.now(timezone.utc),
                                     ),
                                 )
-                                yield format_sse("web_source_discovered", {
-                                    "url": canonical_url,
-                                    "title": page_title,
-                                    "domain": exec_result.get("hostname", ""),
-                                    "status": "SUCCESS",
-                                })
+                                yield format_sse(
+                                    "web_source_discovered",
+                                    {
+                                        "url": canonical_url,
+                                        "title": page_title,
+                                        "domain": exec_result.get("hostname", ""),
+                                        "status": "SUCCESS",
+                                    },
+                                )
                                 cit_num = len(citations_data) + len(dynamic_citations) + 1
-                                dynamic_citations.append({
-                                    "id": str(uuid.uuid5(uuid.NAMESPACE_URL, canonical_url)),
-                                    "citation_num": cit_num,
-                                    "chunk_id": None,
-                                    "document_name": page_title[:255],
-                                    "page_number": None,
-                                    "heading_path": None,
-                                    "snippet": (exec_result.get("extracted_text") or "")[:300],
-                                    "citation_text": (exec_result.get("extracted_text") or "")[:300],
-                                    "source_type": "web",
-                                    "source_url": canonical_url,
-                                    "domain": exec_result.get("hostname", ""),
-                                })
+                                dynamic_citations.append(
+                                    {
+                                        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, canonical_url)),
+                                        "citation_num": cit_num,
+                                        "chunk_id": None,
+                                        "document_name": page_title[:255],
+                                        "page_number": None,
+                                        "heading_path": None,
+                                        "snippet": (exec_result.get("extracted_text") or "")[:300],
+                                        "citation_text": (exec_result.get("extracted_text") or "")[
+                                            :300
+                                        ],
+                                        "source_type": "web",
+                                        "source_url": canonical_url,
+                                        "domain": exec_result.get("hostname", ""),
+                                    }
+                                )
                             except Exception as c_err:
                                 logger.warning(f"Error recording web source: {c_err}")
 
                     except Exception as t_err:
                         duration_ms = int((time.perf_counter() - t_start) * 1000)
                         err_msg = str(t_err)
-                        yield format_sse("tool_call_failed", {"tool_name": tc_name, "error": err_msg})
-                        messages.append(LLMMessage(role="tool", content=f"Error executing {tc_name}: {err_msg}", tool_call_id=tc_id))
+                        yield format_sse(
+                            "tool_call_failed", {"tool_name": tc_name, "error": err_msg}
+                        )
+                        messages.append(
+                            LLMMessage(
+                                role="tool",
+                                content=f"Error executing {tc_name}: {err_msg}",
+                                tool_call_id=tc_id,
+                            )
+                        )
 
                 if pause_for_approval:
                     break
@@ -1068,7 +1338,9 @@ class AssistantRuntime:
             )
             self.session.add(err_msg_obj)
             await self.session.commit()
-            yield format_sse("message_error", {"error": f"LLM generation failed: {user_friendly_err}"})
+            yield format_sse(
+                "message_error", {"error": f"LLM generation failed: {user_friendly_err}"}
+            )
             return
 
         final_content = "".join(full_content_chunks)
@@ -1089,7 +1361,9 @@ class AssistantRuntime:
             )
             self.session.add(err_msg_obj)
             await self.session.commit()
-            yield format_sse("message_error", {"error": "LLM generation failed: Empty response stream received"})
+            yield format_sse(
+                "message_error", {"error": "LLM generation failed: Empty response stream received"}
+            )
             return
 
         # 8. Filter and Verify Citations against Generated Content
@@ -1098,14 +1372,19 @@ class AssistantRuntime:
         verified_citations: list[dict[str, Any]] = []
 
         if cited_numbers:
-            verified_citations = [c for c in citations_data if c.get("citation_num") in cited_numbers]
+            verified_citations = [
+                c for c in citations_data if c.get("citation_num") in cited_numbers
+            ]
         elif not citations_data:
             verified_citations = []
         else:
             # If no numeric markers, check if specific document titles are explicitly referenced in final_content
             verified_citations = [
-                c for c in citations_data
-                if c.get("document_name") and len(c["document_name"]) > 3 and c["document_name"].lower() in final_content.lower()
+                c
+                for c in citations_data
+                if c.get("document_name")
+                and len(c["document_name"]) > 3
+                and c["document_name"].lower() in final_content.lower()
             ]
 
         # Group/deduplicate chunks from the same document
@@ -1153,14 +1432,22 @@ class AssistantRuntime:
 
         # 9. Record Atomic Usage with Distinction between Provider-Reported and Estimated Tokens
         output_token_estimate = len(final_content.split())
-        actual_input = provider_reported_usage.get("prompt_tokens") if provider_reported_usage else None
-        actual_output = provider_reported_usage.get("completion_tokens") if provider_reported_usage else None
-        actual_total = provider_reported_usage.get("total_tokens") if provider_reported_usage else None
-        is_estimated = (actual_input is None or actual_output is None)
+        actual_input = (
+            provider_reported_usage.get("prompt_tokens") if provider_reported_usage else None
+        )
+        actual_output = (
+            provider_reported_usage.get("completion_tokens") if provider_reported_usage else None
+        )
+        actual_total = (
+            provider_reported_usage.get("total_tokens") if provider_reported_usage else None
+        )
+        is_estimated = actual_input is None or actual_output is None
 
         final_input_tokens = actual_input if actual_input is not None else input_token_estimate
         final_output_tokens = actual_output if actual_output is not None else output_token_estimate
-        final_total_tokens = actual_total if actual_total is not None else (final_input_tokens + final_output_tokens)
+        final_total_tokens = (
+            actual_total if actual_total is not None else (final_input_tokens + final_output_tokens)
+        )
 
         await quota_svc.record_usage(
             provider_name=effective_provider,
@@ -1249,7 +1536,9 @@ class AssistantRuntime:
         if policy.capture_mode == "REDACTED_PREVIEW":
             trace.set_previews(user_input=user_message, max_length=policy.max_preview_length)
 
-        yield format_sse("message_start", {"preview": True, "model": default_model, "trace_id": trace.trace_id})
+        yield format_sse(
+            "message_start", {"preview": True, "model": default_model, "trace_id": trace.trace_id}
+        )
 
         retrieved_results: list[VectorSearchResult] = []
         citations_data: list[dict[str, Any]] = []
@@ -1285,7 +1574,9 @@ class AssistantRuntime:
                 )
                 retrieved_results = search_resp.results
                 ret_span.set_attribute("results_count", len(retrieved_results))
-                ret_span.set_attribute("retrieval_timing_ms", search_resp.diagnostics.get("timing_ms", {}))
+                ret_span.set_attribute(
+                    "retrieval_timing_ms", search_resp.diagnostics.get("timing_ms", {})
+                )
                 trace.retrieval_metadata = {
                     "mode": retrieval_mode or "hybrid",
                     "top_k": top_k or 5,
@@ -1312,8 +1603,12 @@ class AssistantRuntime:
                 "status": "NO_KNOWLEDGE_BASES",
             }
 
-        prev_intent = classify_user_intent(user_message, [], has_connected_kbs=bool(candidate_kb_ids))
-        prev_kmode = resolve_knowledge_mode(None, system_prompt, None, has_connected_kbs=bool(candidate_kb_ids))
+        prev_intent = classify_user_intent(
+            user_message, [], has_connected_kbs=bool(candidate_kb_ids)
+        )
+        prev_kmode = resolve_knowledge_mode(
+            None, system_prompt, None, has_connected_kbs=bool(candidate_kb_ids)
+        )
 
         ctx_span = trace.start_span("context_assembly")
         ctx_span.set_attribute("max_tokens", max_tokens)
@@ -1417,7 +1712,9 @@ class AssistantRuntime:
         if not final_content.strip():
             trace.finish(status="FAILED", error="Empty response stream received")
             await tracer.persist_to_database(trace, session=self.session)
-            yield format_sse("message_error", {"error": "LLM generation failed: Empty response stream received"})
+            yield format_sse(
+                "message_error", {"error": "LLM generation failed: Empty response stream received"}
+            )
             return
 
         output_token_estimate = len(final_content.split())

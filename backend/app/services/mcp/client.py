@@ -19,6 +19,7 @@ DEFAULT_MCP_TIMEOUT = 20.0
 
 class MCPClientError(Exception):
     """Base exception for MCP connectivity and execution errors."""
+
     pass
 
 
@@ -37,12 +38,36 @@ class MCPClientService:
         text = f"{name} {description or ''}".lower().replace("_", " ").replace("-", " ")
 
         high_risk_keywords = [
-            "delete", "remove", "drop", "destroy", "execute", "exec", "eval",
-            "transfer", "pay", "charge", "refund", "revoke", "grant", "permission",
-            "sudo", "admin", "shell", "bash", "deploy"
+            "delete",
+            "remove",
+            "drop",
+            "destroy",
+            "execute",
+            "exec",
+            "eval",
+            "transfer",
+            "pay",
+            "charge",
+            "refund",
+            "revoke",
+            "grant",
+            "permission",
+            "sudo",
+            "admin",
+            "shell",
+            "bash",
+            "deploy",
         ]
         write_keywords = [
-            "create", "update", "modify", "write", "post", "put", "send", "insert", "save"
+            "create",
+            "update",
+            "modify",
+            "write",
+            "post",
+            "put",
+            "send",
+            "insert",
+            "save",
         ]
 
         for kw in high_risk_keywords:
@@ -64,7 +89,7 @@ class MCPClientService:
             for line in text.splitlines():
                 line = line.strip()
                 if line.startswith("data:"):
-                    data_str = line[len("data:"):].strip()
+                    data_str = line[len("data:") :].strip()
                     if data_str:
                         try:
                             return json.loads(data_str)
@@ -116,7 +141,9 @@ class MCPClientService:
         allow_http_for_testing: bool = False,
     ) -> list[dict[str, Any]]:
         """Connect to remote MCP server over Streamable HTTP and discover published tools."""
-        validated_url = validate_outbound_url(server_url, allow_http_for_testing=allow_http_for_testing)
+        validated_url = validate_outbound_url(
+            server_url, allow_http_for_testing=allow_http_for_testing
+        )
 
         headers = {
             "Content-Type": "application/json",
@@ -143,12 +170,16 @@ class MCPClientService:
 
                 resp = await client.post(validated_url, json=payload, headers=req_headers)
                 if not resp.is_success:
-                    raise MCPClientError(f"MCP server returned HTTP {resp.status_code}: {resp.text[:300]}")
+                    raise MCPClientError(
+                        f"MCP server returned HTTP {resp.status_code}: {resp.text[:300]}"
+                    )
 
                 body = cls.parse_response(resp)
                 if "error" in body:
                     err_info = body["error"]
-                    raise MCPClientError(f"MCP protocol error ({err_info.get('code')}): {err_info.get('message')}")
+                    raise MCPClientError(
+                        f"MCP protocol error ({err_info.get('code')}): {err_info.get('message')}"
+                    )
 
                 raw_tools = body.get("result", {}).get("tools", [])
                 discovered: list[dict[str, Any]] = []
@@ -163,22 +194,28 @@ class MCPClientService:
                     fingerprint = cls.calculate_schema_fingerprint(input_schema)
                     risk_level, requires_approval = cls.infer_tool_risk(name, description)
 
-                    discovered.append({
-                        "name": name,
-                        "display_name": name.replace("_", " ").title(),
-                        "description": description,
-                        "input_schema": input_schema,
-                        "schema_fingerprint": fingerprint,
-                        "risk_level": risk_level,
-                        "requires_approval": requires_approval,
-                    })
+                    discovered.append(
+                        {
+                            "name": name,
+                            "display_name": name.replace("_", " ").title(),
+                            "description": description,
+                            "input_schema": input_schema,
+                            "schema_fingerprint": fingerprint,
+                            "risk_level": risk_level,
+                            "requires_approval": requires_approval,
+                        }
+                    )
 
                 return discovered
 
         except httpx.TimeoutException as err:
-            raise MCPClientError(f"Connection to MCP server timed out after {timeout_seconds}s.") from err
+            raise MCPClientError(
+                f"Connection to MCP server timed out after {timeout_seconds}s."
+            ) from err
         except httpx.HTTPError as err:
-            raise MCPClientError(f"HTTP communication error connecting to MCP server: {err}") from err
+            raise MCPClientError(
+                f"HTTP communication error connecting to MCP server: {err}"
+            ) from err
 
     @classmethod
     async def call_tool(
@@ -191,7 +228,9 @@ class MCPClientService:
         allow_http_for_testing: bool = False,
     ) -> dict[str, Any]:
         """Dispatch a tool call to the remote MCP server and return sanitized output."""
-        validated_url = validate_outbound_url(server_url, allow_http_for_testing=allow_http_for_testing)
+        validated_url = validate_outbound_url(
+            server_url, allow_http_for_testing=allow_http_for_testing
+        )
 
         headers = {
             "Content-Type": "application/json",
@@ -226,7 +265,9 @@ class MCPClientService:
                 # Check max response size
                 content = await resp.aread()
                 if len(content) > MAX_MCP_RESPONSE_BYTES:
-                    raise MCPClientError(f"MCP response exceeded maximum size limit of {MAX_MCP_RESPONSE_BYTES} bytes.")
+                    raise MCPClientError(
+                        f"MCP response exceeded maximum size limit of {MAX_MCP_RESPONSE_BYTES} bytes."
+                    )
 
                 body = cls.parse_response(resp)
                 if "error" in body:
@@ -250,7 +291,9 @@ class MCPClientService:
                 merged_text = "\n".join(text_outputs) if text_outputs else json.dumps(result)
 
                 # Prompt-injection / secret leakage defense: sanitize output
-                sanitized_output = re.sub(r"(sk-[a-zA-Z0-9_\-]{8,})", "[REDACTED_API_KEY]", merged_text)
+                sanitized_output = re.sub(
+                    r"(sk-[a-zA-Z0-9_\-]{8,})", "[REDACTED_API_KEY]", merged_text
+                )
 
                 return {
                     "is_error": result.get("isError", False),
@@ -259,6 +302,8 @@ class MCPClientService:
                 }
 
         except httpx.TimeoutException as err:
-            raise MCPClientError(f"MCP tool '{tool_name}' timed out after {timeout_seconds}s.") from err
+            raise MCPClientError(
+                f"MCP tool '{tool_name}' timed out after {timeout_seconds}s."
+            ) from err
         except httpx.HTTPError as err:
             raise MCPClientError(f"MCP call failed: {err}") from err

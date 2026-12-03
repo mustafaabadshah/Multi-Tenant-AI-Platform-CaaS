@@ -8,6 +8,7 @@ from typing import Any, Optional
 @dataclass
 class EmbeddingResult:
     """Result of embedding a single text string."""
+
     vector: list[float]
     dimensions: int
     tokens_used: int = 0
@@ -17,6 +18,7 @@ class EmbeddingResult:
 @dataclass
 class BatchEmbeddingResult:
     """Result of embedding a batch of text strings."""
+
     embeddings: list[list[float]]
     total_tokens: int = 0
     model: str = ""
@@ -27,6 +29,7 @@ class BatchEmbeddingResult:
 @dataclass
 class EmbeddingProviderConfig:
     """Configuration passed to embedding provider execution."""
+
     provider_name: str
     model_name: str
     dimensions: int = 1536
@@ -69,7 +72,9 @@ class EmbeddingProvider(ABC):
         pass
 
     @abstractmethod
-    async def embed_batch(self, texts: list[str], config: EmbeddingProviderConfig) -> BatchEmbeddingResult:
+    async def embed_batch(
+        self, texts: list[str], config: EmbeddingProviderConfig
+    ) -> BatchEmbeddingResult:
         """Generate embeddings for a list of text chunks in bounded batches."""
         pass
 

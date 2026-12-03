@@ -54,7 +54,8 @@ class MockLLMProvider(LLMProvider):
             tokens_used={
                 "prompt_tokens": sum(len(m.content.split()) for m in messages),
                 "completion_tokens": len(content.split()),
-                "total_tokens": sum(len(m.content.split()) for m in messages) + len(content.split()),
+                "total_tokens": sum(len(m.content.split()) for m in messages)
+                + len(content.split()),
             },
             finish_reason="stop",
         )
@@ -68,45 +69,62 @@ class MockLLMProvider(LLMProvider):
         # Deterministic Tool Calling simulation when tools are configured and haven't run yet
         if config.tools and not tool_results:
             tool_names = [t.get("name") for t in config.tools]
-            if "calculator" in tool_names and any(op in user_content for op in ("+", "-", "*", "/", "calculate", "calc")):
+            if "calculator" in tool_names and any(
+                op in user_content for op in ("+", "-", "*", "/", "calculate", "calc")
+            ):
                 yield LLMStreamChunk(
                     content_delta="",
                     finish_reason="tool_calls",
-                    tool_calls=[{
-                        "id": "call_mock_calc",
-                        "name": "calculator",
-                        "arguments": {"expression": "25 * 4"},
-                    }],
+                    tool_calls=[
+                        {
+                            "id": "call_mock_calc",
+                            "name": "calculator",
+                            "arguments": {"expression": "25 * 4"},
+                        }
+                    ],
                 )
                 return
-            elif "weather_lookup" in tool_names and ("weather" in user_content.lower() or "temperature" in user_content.lower()):
+            elif "weather_lookup" in tool_names and (
+                "weather" in user_content.lower() or "temperature" in user_content.lower()
+            ):
                 city = "Tokyo" if "tokyo" in user_content.lower() else "San Francisco"
                 yield LLMStreamChunk(
                     content_delta="",
                     finish_reason="tool_calls",
-                    tool_calls=[{
-                        "id": "call_mock_weather",
-                        "name": "weather_lookup",
-                        "arguments": {"city": city},
-                    }],
+                    tool_calls=[
+                        {
+                            "id": "call_mock_weather",
+                            "name": "weather_lookup",
+                            "arguments": {"city": city},
+                        }
+                    ],
                 )
                 return
-            elif any(kw in user_content.lower() for kw in ("action", "transfer", "ticket", "send", "mutate", "delete", "tool")):
+            elif any(
+                kw in user_content.lower()
+                for kw in ("action", "transfer", "ticket", "send", "mutate", "delete", "tool")
+            ):
                 matching_tool = next(
-                    (name for name in tool_names if name in user_content.lower() or any(p in user_content.lower() for p in name.split("_") if len(p) > 2)),
+                    (
+                        name
+                        for name in tool_names
+                        if name in user_content.lower()
+                        or any(p in user_content.lower() for p in name.split("_") if len(p) > 2)
+                    ),
                     tool_names[-1] if tool_names else "generic_tool",
                 )
                 yield LLMStreamChunk(
                     content_delta="",
                     finish_reason="tool_calls",
-                    tool_calls=[{
-                        "id": "call_mock_action",
-                        "name": matching_tool,
-                        "arguments": {"action": "execute", "details": user_content},
-                    }],
+                    tool_calls=[
+                        {
+                            "id": "call_mock_action",
+                            "name": matching_tool,
+                            "arguments": {"action": "execute", "details": user_content},
+                        }
+                    ],
                 )
                 return
-
 
         content = self._synthesize_response(messages)
         words = content.split(" ")
@@ -116,7 +134,6 @@ class MockLLMProvider(LLMProvider):
             await asyncio.sleep(0.01)  # Simulate small stream delay
 
         yield LLMStreamChunk(content_delta="", finish_reason="stop")
-
 
     async def validate_key(self, config: LLMConfig) -> bool:
         return True

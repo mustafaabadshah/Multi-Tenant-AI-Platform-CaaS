@@ -137,7 +137,10 @@ async def test_complete_ordinary_user_assistant_journey(client: AsyncClient):
     rb_res = await client.post(
         f"/api/v1/assistants/{asst_id}/rollback",
         headers=headers,
-        json={"target_version_num": 1, "change_summary": "Reverting creative style back to academic exam defaults"},
+        json={
+            "target_version_num": 1,
+            "change_summary": "Reverting creative style back to academic exam defaults",
+        },
     )
     assert rb_res.status_code == 200
     rolled_back = rb_res.json()
@@ -152,7 +155,9 @@ async def test_complete_ordinary_user_assistant_journey(client: AsyncClient):
     versions3 = v_res3.json()
     assert len(versions3) == 3
     assert [v["version_num"] for v in versions3] == [3, 2, 1]
-    assert versions3[0]["change_summary"] == "Reverting creative style back to academic exam defaults"
+    assert (
+        versions3[0]["change_summary"] == "Reverting creative style back to academic exam defaults"
+    )
 
     # 10. Verify Negative Cross-Tenant Security Isolation
     # Register an attacker in another tenant

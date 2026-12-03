@@ -84,7 +84,9 @@ async def test_document_upload_and_ingestion_flow(
     assert chunks_data[0]["chunk_hash"] is not None
 
     # 6. Inspect Processing History Events
-    history_res = await client.get(f"/api/v1/documents/{doc_id}/processing-history", headers=headers)
+    history_res = await client.get(
+        f"/api/v1/documents/{doc_id}/processing-history", headers=headers
+    )
     assert history_res.status_code == 200
     history_data = history_res.json()
     stages = [h["stage"] for h in history_data]
@@ -114,7 +116,9 @@ async def test_duplicate_upload_detection(
 
     # Second upload with same content
     files2 = {"files": ("sample_copy.txt", content, "text/plain")}
-    res2 = await client.post(f"/api/v1/knowledge/{kb_a.id}/documents", files=files2, headers=headers)
+    res2 = await client.post(
+        f"/api/v1/knowledge/{kb_a.id}/documents", files=files2, headers=headers
+    )
     assert res2.status_code == 201
     assert res2.json()[0]["is_duplicate"] is True
 

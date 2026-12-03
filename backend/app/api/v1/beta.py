@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Optional
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,7 +93,11 @@ async def get_beta_cohort(
 
     for inv, role_name in inv_rows:
         is_acc = inv.accepted_at is not None
-        exp = inv.expires_at if inv.expires_at.tzinfo is not None else inv.expires_at.replace(tzinfo=UTC)
+        exp = (
+            inv.expires_at
+            if inv.expires_at.tzinfo is not None
+            else inv.expires_at.replace(tzinfo=UTC)
+        )
         is_exp = exp < now and not is_acc
         if is_acc:
             accepted_count += 1

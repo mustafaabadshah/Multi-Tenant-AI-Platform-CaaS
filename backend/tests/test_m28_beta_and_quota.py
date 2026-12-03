@@ -2,10 +2,12 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException
 
+from app.api.deps import TenantContext
+from app.api.v1.beta import get_beta_cohort
 from app.models.assistant import Assistant
 from app.models.conversation import Conversation, Message, MessageFeedback
 from app.models.invitation import Invitation
@@ -15,19 +17,23 @@ from app.models.role import Role
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.services.quota_service import QuotaService
-from app.api.v1.beta import get_beta_cohort
-from app.api.deps import TenantContext
 
 
 @pytest.fixture
 async def setup_beta_environment(db_session: AsyncSession):
     tenant_a = Tenant(id=uuid.uuid4(), name="Beta Org", slug=f"beta-{uuid.uuid4().hex[:8]}")
-    
+
     # Fetch seeded system roles
     from sqlalchemy import select
+
     from app.core.constants import SystemRole
-    role_emp = (await db_session.execute(select(Role).where(Role.name == SystemRole.EMPLOYEE.value))).scalar_one()
-    role_admin = (await db_session.execute(select(Role).where(Role.name == SystemRole.ORG_ADMIN.value))).scalar_one()
+
+    role_emp = (
+        await db_session.execute(select(Role).where(Role.name == SystemRole.EMPLOYEE.value))
+    ).scalar_one()
+    role_admin = (
+        await db_session.execute(select(Role).where(Role.name == SystemRole.ORG_ADMIN.value))
+    ).scalar_one()
 
     user_admin = User(
         id=uuid.uuid4(),
@@ -184,14 +190,14 @@ async def test_quota_service_usage_summary(db_session: AsyncSession, setup_beta_
 @pytest.mark.asyncio
 async def test_beta_cohort_endpoint(db_session: AsyncSession, setup_beta_environment):
     env = setup_beta_environment
-    
+
     ctx = TenantContext(
         tenant=env["tenant"],
         membership=env["mem_admin"],
         role=env["role_admin"],
         permissions={"member.read"},
     )
-    
+
     resp = await get_beta_cohort(ctx=ctx, current_user=env["user_admin"], db=db_session)
     summary = resp.summary
 

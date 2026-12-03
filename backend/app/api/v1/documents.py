@@ -190,6 +190,7 @@ async def reprocess_document(
 
     # 1. Prevent duplicate in-flight jobs
     from app.models.knowledge import IngestionJob
+
     active_stmt = select(IngestionJob).where(
         IngestionJob.document_id == document_id,
         IngestionJob.tenant_id == ctx.tenant.id,
@@ -221,6 +222,7 @@ async def reprocess_document(
 
     # 4. Clean up any stale partial artifacts for this failed version
     from app.services.ingestion.job_queue import purge_failed_version_artifacts
+
     await purge_failed_version_artifacts(db, ctx.tenant.id, doc.id, latest_version.id)
 
     # 5. Create queued ingestion job with document_version_id linked
@@ -389,7 +391,12 @@ async def ingest_url(
         resource_type="document",
         resource_id=doc.id,
         actor_id=current_user.id,
-        details={"url": payload.url, "filename": filename, "is_duplicate": is_dup, "job_id": str(job.id)},
+        details={
+            "url": payload.url,
+            "filename": filename,
+            "is_duplicate": is_dup,
+            "job_id": str(job.id),
+        },
     )
 
     return DocumentUploadResponse(

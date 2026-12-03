@@ -20,7 +20,6 @@ from app.schemas.group import (
     GroupMemberResponse,
 )
 
-
 router = APIRouter(prefix="/groups", tags=["Employee Groups"])
 
 
@@ -221,4 +220,3 @@ async def remove_group_member(
         actor_id=current_user.id,
         details={"membership_id": str(membership_id)},
     )
-

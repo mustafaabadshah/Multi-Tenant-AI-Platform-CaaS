@@ -64,8 +64,8 @@ async def _validate_tools_config_security(
 
     # 2. Validate custom tools & MCP tools in enabled_tool_ids
     if tools_config.enabled_tool_ids:
-        from app.models.tool import Tool
         from app.models.mcp import MCPConnection
+        from app.models.tool import Tool
 
         custom_uuids = []
         for tid in tools_config.enabled_tool_ids:
@@ -193,7 +193,9 @@ async def create_assistant(
             knowledge_base_ids=payload.knowledge_base_ids,
             actor_id=current_user.id,
             change_summary=(
-                f"Created from template '{payload.template_id}'" if payload.template_id else "Created custom assistant"
+                f"Created from template '{payload.template_id}'"
+                if payload.template_id
+                else "Created custom assistant"
             ),
         )
     except ValueError as e:
@@ -285,7 +287,9 @@ async def update_assistant(
 ) -> AssistantResponse:
     repo = AssistantRepository(db, ctx.tenant.id)
     validated_tools_config = (
-        await _validate_tools_config_security(db, ctx.tenant.id, current_user.id, payload.tools_config)
+        await _validate_tools_config_security(
+            db, ctx.tenant.id, current_user.id, payload.tools_config
+        )
         if payload.tools_config is not None
         else None
     )
@@ -454,7 +458,8 @@ async def rollback_assistant_version(
             assistant_id=assistant_id,
             target_version_num=payload.target_version_num,
             actor_id=current_user.id,
-            change_summary=payload.change_summary or f"Rollback to version {payload.target_version_num}",
+            change_summary=payload.change_summary
+            or f"Rollback to version {payload.target_version_num}",
         )
     except ValueError as e:
         raise HTTPException(

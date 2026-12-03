@@ -38,7 +38,9 @@ class SQLParser(DocumentParser):
         """Validate if file is readable text and resembles SQL."""
         return len(content) > 0 and not content.startswith(b"\x00")
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
         sections: list[ExtractedSection] = []
@@ -74,7 +76,9 @@ class SQLParser(DocumentParser):
                 target_table = stmt.this
 
                 if "TABLE" in kind or isinstance(target_table, exp.Schema):
-                    table_exp = target_table.find(exp.Table) if hasattr(target_table, "find") else None
+                    table_exp = (
+                        target_table.find(exp.Table) if hasattr(target_table, "find") else None
+                    )
                     if table_exp and hasattr(table_exp, "name") and table_exp.name:
                         table_name = table_exp.name
                     elif hasattr(target_table, "name") and target_table.name:
@@ -96,7 +100,9 @@ class SQLParser(DocumentParser):
                                 for constraint in col_def.find_all(exp.PrimaryKeyColumnConstraint):
                                     is_pk = True
                                     primary_keys.append(col_name)
-                                columns_data.append([col_name, col_type, "PRIMARY KEY" if is_pk else ""])
+                                columns_data.append(
+                                    [col_name, col_type, "PRIMARY KEY" if is_pk else ""]
+                                )
 
                     tbl = ExtractedTable(
                         title=f"SQL Table: {table_name}",
@@ -105,7 +111,9 @@ class SQLParser(DocumentParser):
                         page_or_sheet=table_name,
                     )
                     tables.append(tbl)
-                    extracted_tables_summary.append(f"Table `{table_name}` ({len(columns_data)} columns)")
+                    extracted_tables_summary.append(
+                        f"Table `{table_name}` ({len(columns_data)} columns)"
+                    )
 
                     table_text = (
                         f"### Table: {table_name}\n\n"
@@ -123,7 +131,9 @@ class SQLParser(DocumentParser):
                     )
 
                 elif "VIEW" in kind:
-                    view_name = target_table.name if hasattr(target_table, "name") else str(target_table)
+                    view_name = (
+                        target_table.name if hasattr(target_table, "name") else str(target_table)
+                    )
                     extracted_views.append(view_name)
                     view_text = f"### View: {view_name}\n\n```sql\n{stmt.sql()}\n```"
                     text_parts.append(view_text)
@@ -136,7 +146,9 @@ class SQLParser(DocumentParser):
                     )
 
                 elif "INDEX" in kind:
-                    idx_name = target_table.name if hasattr(target_table, "name") else str(target_table)
+                    idx_name = (
+                        target_table.name if hasattr(target_table, "name") else str(target_table)
+                    )
                     extracted_indexes.append(idx_name)
 
         # If no tables were parsed via CREATE TABLE (e.g. plain DML or unstructured script), preserve raw statements

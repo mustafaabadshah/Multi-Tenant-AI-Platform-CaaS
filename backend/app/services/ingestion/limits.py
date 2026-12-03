@@ -105,9 +105,7 @@ async def read_upload_bounded(
             break
         buffer.extend(chunk)
         if len(buffer) > budget:
-            raise UploadTooLargeError(
-                f"File exceeds the maximum permitted size of {budget} bytes."
-            )
+            raise UploadTooLargeError(f"File exceeds the maximum permitted size of {budget} bytes.")
 
     return bytes(buffer)
 
@@ -148,14 +146,11 @@ def validate_zip_archive(content: bytes, max_expansion_bytes: int) -> dict[str, 
                 _validate_member_name(member.filename)
                 file_mode = (member.external_attr >> 16) & 0o170000
                 if file_mode == 0o120000:
-                    raise IngestionLimitExceededError(
-                        "Archive contains a symbolic link member."
-                    )
+                    raise IngestionLimitExceededError("Archive contains a symbolic link member.")
                 total_uncompressed += max(0, int(member.file_size))
                 if total_uncompressed > budget:
                     raise IngestionLimitExceededError(
-                        f"Archive expands to more than the maximum permitted "
-                        f"{budget} bytes."
+                        f"Archive expands to more than the maximum permitted {budget} bytes."
                     )
     except zipfile.BadZipFile as exc:
         raise IngestionLimitExceededError(
@@ -252,8 +247,7 @@ def enforce_pre_extraction_limits(
         if page_count is not None:
             if page_count > page_limit:
                 raise IngestionLimitExceededError(
-                    f"PDF contains {page_count} pages, exceeding the maximum of "
-                    f"{page_limit}."
+                    f"PDF contains {page_count} pages, exceeding the maximum of {page_limit}."
                 )
             details["pdf_pages"] = page_count
 
@@ -265,8 +259,7 @@ def enforce_extracted_page_limit(page_count: int, max_document_pages: int) -> No
     page_limit = max(1, int(max_document_pages))
     if int(page_count) > page_limit:
         raise IngestionLimitExceededError(
-            f"Document contains {int(page_count)} pages, exceeding the maximum of "
-            f"{page_limit}."
+            f"Document contains {int(page_count)} pages, exceeding the maximum of {page_limit}."
         )
 
 

@@ -1,6 +1,7 @@
 """Tests for M23 Speech-to-Text (STT) and Text-to-Speech (TTS) subsystem."""
 
 import uuid
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -18,11 +19,20 @@ from app.services.speech.mock import create_mock_wav
 @pytest.fixture
 async def speech_test_context(db_session: AsyncSession):
     tenant = Tenant(id=uuid.uuid4(), name="Speech Tenant", slug=f"speech-{uuid.uuid4().hex[:6]}")
-    user = User(id=uuid.uuid4(), email=f"speech_user_{uuid.uuid4().hex[:6]}@example.com", hashed_password="pw", full_name="Speech User")
+    user = User(
+        id=uuid.uuid4(),
+        email=f"speech_user_{uuid.uuid4().hex[:6]}@example.com",
+        hashed_password="pw",
+        full_name="Speech User",
+    )
     db_session.add_all([tenant, user])
     await db_session.flush()
 
-    role = (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value))).scalars().first()
+    role = (
+        (await db_session.execute(select(Role).where(Role.name == SystemRole.TENANT_OWNER.value)))
+        .scalars()
+        .first()
+    )
     mem = TenantMembership(id=uuid.uuid4(), tenant_id=tenant.id, user_id=user.id, role_id=role.id)
     db_session.add(mem)
     await db_session.commit()

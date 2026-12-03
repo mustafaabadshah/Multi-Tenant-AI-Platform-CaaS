@@ -32,11 +32,17 @@ class EmbeddingService:
         self.tenant_id = tenant_id
         self.registry = get_embedding_registry()
 
-    def _resolve_provider_config(self, ret_config: Optional[RetrievalConfig]) -> EmbeddingProviderConfig:
+    def _resolve_provider_config(
+        self, ret_config: Optional[RetrievalConfig]
+    ) -> EmbeddingProviderConfig:
         """Construct EmbeddingProviderConfig from KnowledgeBase RetrievalConfig or system defaults."""
-        provider_name = ret_config.embedding_provider if ret_config else settings.DEFAULT_EMBEDDING_PROVIDER
+        provider_name = (
+            ret_config.embedding_provider if ret_config else settings.DEFAULT_EMBEDDING_PROVIDER
+        )
         model_name = ret_config.embedding_model if ret_config else settings.DEFAULT_EMBEDDING_MODEL
-        dimensions = ret_config.embedding_dimensions if ret_config else settings.DEFAULT_EMBEDDING_DIMENSIONS
+        dimensions = (
+            ret_config.embedding_dimensions if ret_config else settings.DEFAULT_EMBEDDING_DIMENSIONS
+        )
         batch_size = settings.EMBEDDING_BATCH_SIZE
 
         # Decrypt user-supplied API key if present
@@ -74,20 +80,19 @@ class EmbeddingService:
 
         # 1. Compute content hashes for all incoming chunks
         chunk_hashes: dict[uuid.UUID, str] = {
-            c.id: compute_chunk_content_hash(c.content, provider_cfg.model_name, provider_cfg.dimensions)
+            c.id: compute_chunk_content_hash(
+                c.content, provider_cfg.model_name, provider_cfg.dimensions
+            )
             for c in chunks
         }
 
         # 2. Check for existing embeddings with matching chunk_id, version, and content_hash
         chunk_ids = list(chunk_hashes.keys())
-        stmt = (
-            select(ChunkEmbedding)
-            .where(
-                ChunkEmbedding.tenant_id == self.tenant_id,
-                ChunkEmbedding.knowledge_base_id == knowledge_base_id,
-                ChunkEmbedding.chunk_id.in_(chunk_ids),
-                ChunkEmbedding.embedding_version == active_version,
-            )
+        stmt = select(ChunkEmbedding).where(
+            ChunkEmbedding.tenant_id == self.tenant_id,
+            ChunkEmbedding.knowledge_base_id == knowledge_base_id,
+            ChunkEmbedding.chunk_id.in_(chunk_ids),
+            ChunkEmbedding.embedding_version == active_version,
         )
         result = await self.session.execute(stmt)
         existing_records = {e.chunk_id: e for e in result.scalars().all()}
@@ -105,7 +110,9 @@ class EmbeddingService:
                 chunks_to_embed.append(c)
 
         if not chunks_to_embed:
-            logger.info(f"All {len(chunks)} chunks already have valid embeddings (idempotent skip).")
+            logger.info(
+                f"All {len(chunks)} chunks already have valid embeddings (idempotent skip)."
+            )
             return final_embeddings
 
         logger.info(
@@ -149,12 +156,9 @@ class EmbeddingService:
 
     async def delete_document_embeddings(self, document_id: uuid.UUID) -> int:
         """Delete all stored embeddings for a document."""
-        stmt = (
-            delete(ChunkEmbedding)
-            .where(
-                ChunkEmbedding.tenant_id == self.tenant_id,
-                ChunkEmbedding.document_id == document_id,
-            )
+        stmt = delete(ChunkEmbedding).where(
+            ChunkEmbedding.tenant_id == self.tenant_id,
+            ChunkEmbedding.document_id == document_id,
         )
         res = await self.session.execute(stmt)
         await self.session.flush()

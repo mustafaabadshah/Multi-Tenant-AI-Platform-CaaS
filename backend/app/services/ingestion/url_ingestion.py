@@ -5,31 +5,23 @@ import logging
 import re
 import socket
 import urllib.parse
-import uuid
-from typing import Optional
 
 import httpx
-
-from app.core.config import settings
-from app.models.knowledge import Document, DocumentVersion, IngestionJob, KnowledgeBase
-from app.repositories.document_repository import DocumentRepository, IngestionJobRepository
-from app.services.ingestion.service import run_ingestion_in_background
-from app.storage import get_storage_provider
 
 logger = logging.getLogger("mmaip.services.url_ingest")
 
 # Blocked IP networks for SSRF protection
 BLOCKED_NETWORKS = [
     ipaddress.ip_network("0.0.0.0/8"),
-    ipaddress.ip_network("127.0.0.0/8"),       # Loopback
-    ipaddress.ip_network("10.0.0.0/8"),        # Private RFC 1918
-    ipaddress.ip_network("172.16.0.0/12"),     # Private RFC 1918
-    ipaddress.ip_network("192.168.0.0/16"),    # Private RFC 1918
-    ipaddress.ip_network("169.254.0.0/16"),    # Link-local / Cloud metadata (169.254.169.254)
-    ipaddress.ip_network("100.64.0.0/10"),     # Carrier-grade NAT
-    ipaddress.ip_network("::1/128"),           # IPv6 loopback
-    ipaddress.ip_network("fc00::/7"),          # IPv6 Unique Local
-    ipaddress.ip_network("fe80::/10"),         # IPv6 Link-Local
+    ipaddress.ip_network("127.0.0.0/8"),  # Loopback
+    ipaddress.ip_network("10.0.0.0/8"),  # Private RFC 1918
+    ipaddress.ip_network("172.16.0.0/12"),  # Private RFC 1918
+    ipaddress.ip_network("192.168.0.0/16"),  # Private RFC 1918
+    ipaddress.ip_network("169.254.0.0/16"),  # Link-local / Cloud metadata (169.254.169.254)
+    ipaddress.ip_network("100.64.0.0/10"),  # Carrier-grade NAT
+    ipaddress.ip_network("::1/128"),  # IPv6 loopback
+    ipaddress.ip_network("fc00::/7"),  # IPv6 Unique Local
+    ipaddress.ip_network("fe80::/10"),  # IPv6 Link-Local
 ]
 
 BLOCKED_HOSTNAMES = {
@@ -51,6 +43,7 @@ ALLOWED_CONTENT_TYPES = [
 
 class SSRFValidationError(Exception):
     """Raised when an ingested URL targets internal, loopback, or metadata destinations."""
+
     pass
 
 
@@ -77,7 +70,9 @@ def validate_destination_ip(host: str) -> str:
                     )
         return addr_info[0][4][0]
     except (socket.gaierror, socket.herror) as exc:
-        raise SSRFValidationError(f"DNS resolution failure for host '{cleaned_host}': {exc}") from exc
+        raise SSRFValidationError(
+            f"DNS resolution failure for host '{cleaned_host}': {exc}"
+        ) from exc
 
 
 async def fetch_url_content_safe(url: str, max_redirects: int = 3) -> tuple[str, bytes, str]:
@@ -91,7 +86,9 @@ async def fetch_url_content_safe(url: str, max_redirects: int = 3) -> tuple[str,
     while True:
         parsed = urllib.parse.urlparse(current_url)
         if parsed.scheme not in ("http", "https"):
-            raise SSRFValidationError(f"Unsupported URL scheme: {parsed.scheme}. Only HTTP/HTTPS allowed.")
+            raise SSRFValidationError(
+                f"Unsupported URL scheme: {parsed.scheme}. Only HTTP/HTTPS allowed."
+            )
 
         if not parsed.hostname:
             raise SSRFValidationError("Missing hostname in target URL.")
@@ -121,20 +118,26 @@ async def fetch_url_content_safe(url: str, max_redirects: int = 3) -> tuple[str,
 
         content_length = len(resp.content)
         if content_length > MAX_URL_CONTENT_BYTES:
-            raise ValueError(f"Content length {content_length} bytes exceeds maximum allowed {MAX_URL_CONTENT_BYTES} bytes.")
+            raise ValueError(
+                f"Content length {content_length} bytes exceeds maximum allowed {MAX_URL_CONTENT_BYTES} bytes."
+            )
 
         raw_ct = resp.headers.get("content-type", "text/html").lower()
         mime_type = raw_ct.split(";")[0].strip()
 
         if not any(mime_type.startswith(allowed) for allowed in ALLOWED_CONTENT_TYPES):
-            raise ValueError(f"Unsupported content type '{mime_type}'. Supported: {ALLOWED_CONTENT_TYPES}")
+            raise ValueError(
+                f"Unsupported content type '{mime_type}'. Supported: {ALLOWED_CONTENT_TYPES}"
+            )
 
         # Extract title if HTML
         title = parsed.path.rstrip("/").split("/")[-1] or parsed.hostname
         if "html" in mime_type:
             try:
                 text_content = resp.content.decode("utf-8", errors="ignore")
-                match = re.search(r"<title[^>]*>(.*?)</title>", text_content, re.IGNORECASE | re.DOTALL)
+                match = re.search(
+                    r"<title[^>]*>(.*?)</title>", text_content, re.IGNORECASE | re.DOTALL
+                )
                 if match:
                     extracted_title = match.group(1).strip()
                     if extracted_title:

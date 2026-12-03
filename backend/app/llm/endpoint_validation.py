@@ -67,9 +67,7 @@ def _candidate_addresses(
     return candidates
 
 
-def _reject_metadata_address(
-    ip: ipaddress.IPv4Address | ipaddress.IPv6Address, host: str
-) -> None:
+def _reject_metadata_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, host: str) -> None:
     for candidate in _candidate_addresses(ip):
         if str(candidate) in _METADATA_IPS:
             raise ValueError(f"Access to cloud metadata address '{host}' is forbidden.")
@@ -119,9 +117,7 @@ def validate_provider_endpoint(url: str, *, allow_local: bool = False) -> str:
 
     raw = url.strip()
     if any(ch.isspace() or ord(ch) < 0x20 for ch in raw):
-        raise ValueError(
-            "Provider endpoint URL contains invalid whitespace or control characters."
-        )
+        raise ValueError("Provider endpoint URL contains invalid whitespace or control characters.")
 
     try:
         parsed = urlsplit(raw)
@@ -134,9 +130,7 @@ def validate_provider_endpoint(url: str, *, allow_local: bool = False) -> str:
         raise ValueError("Invalid provider endpoint URL.") from None
 
     if scheme not in _ALLOWED_SCHEMES:
-        raise ValueError(
-            f"Invalid URL scheme '{scheme}'. Only http and https are permitted."
-        )
+        raise ValueError(f"Invalid URL scheme '{scheme}'. Only http and https are permitted.")
     if username is not None or password is not None:
         raise ValueError("Provider endpoint URL must not contain embedded credentials.")
     if not hostname:

@@ -9,6 +9,7 @@ Create Date: 2026-11-09 11:00:00.000000
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -38,10 +39,14 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("tenant_id", "provider_name", "display_name", name="uq_tenant_provider_display"),
+        sa.UniqueConstraint(
+            "tenant_id", "provider_name", "display_name", name="uq_tenant_provider_display"
+        ),
     )
     op.create_index("ix_provider_credentials_tenant_id", "provider_credentials", ["tenant_id"])
-    op.create_index("ix_provider_credentials_provider_name", "provider_credentials", ["provider_name"])
+    op.create_index(
+        "ix_provider_credentials_provider_name", "provider_credentials", ["provider_name"]
+    )
 
     # 2. Create provider_usage_logs table
     op.create_table(

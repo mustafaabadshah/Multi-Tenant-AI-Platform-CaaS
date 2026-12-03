@@ -121,13 +121,17 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["document_id"], ["documents.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["document_version_id"], ["document_versions.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["document_version_id"], ["document_versions.id"], ondelete="CASCADE"
+        ),
         sa.ForeignKeyConstraint(["knowledge_base_id"], ["knowledge_bases.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_document_chunks_tenant_id", "document_chunks", ["tenant_id"])
-    op.create_index("ix_document_chunks_knowledge_base_id", "document_chunks", ["knowledge_base_id"])
+    op.create_index(
+        "ix_document_chunks_knowledge_base_id", "document_chunks", ["knowledge_base_id"]
+    )
     op.create_index("ix_document_chunks_document_id", "document_chunks", ["document_id"])
     op.create_index("ix_document_chunks_version_id", "document_chunks", ["document_version_id"])
     op.create_index("ix_document_chunks_chunk_index", "document_chunks", ["chunk_index"])
@@ -155,7 +159,9 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["document_id"], ["documents.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["document_version_id"], ["document_versions.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(
+            ["document_version_id"], ["document_versions.id"], ondelete="SET NULL"
+        ),
         sa.ForeignKeyConstraint(["knowledge_base_id"], ["knowledge_bases.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),

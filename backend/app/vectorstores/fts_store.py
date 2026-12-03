@@ -92,8 +92,8 @@ class PostgresFTSStore(VectorStore):
         # Enforce department isolation
         if not filter_criteria.is_admin and filter_criteria.user_department_id:
             stmt = stmt.where(
-                (Document.department_id.is_(None)) |
-                (Document.department_id == filter_criteria.user_department_id)
+                (Document.department_id.is_(None))
+                | (Document.department_id == filter_criteria.user_department_id)
             )
 
         # 1. PostgreSQL native full-text search with ts_rank_cd
@@ -113,7 +113,19 @@ class PostgresFTSStore(VectorStore):
             rows = (await self.session.execute(stmt)).all()
             results: list[VectorSearchResult] = []
             for rank, r in enumerate(rows, start=1):
-                cid, doc_id, kb_id, content, page_num, heading, chunk_idx, doc_title, dept_id, acc_lvl, score = r
+                (
+                    cid,
+                    doc_id,
+                    kb_id,
+                    content,
+                    page_num,
+                    heading,
+                    chunk_idx,
+                    doc_title,
+                    dept_id,
+                    acc_lvl,
+                    score,
+                ) = r
                 results.append(
                     VectorSearchResult(
                         chunk_id=cid,
@@ -148,7 +160,18 @@ class PostgresFTSStore(VectorStore):
 
         scored_chunks = []
         for r in rows:
-            cid, doc_id, kb_id, content, page_num, heading, chunk_idx, doc_title, dept_id, acc_lvl = r
+            (
+                cid,
+                doc_id,
+                kb_id,
+                content,
+                page_num,
+                heading,
+                chunk_idx,
+                doc_title,
+                dept_id,
+                acc_lvl,
+            ) = r
             content_lower = content.lower()
             # Simple term-frequency score: sum of matches weighted by token length
             score = 0.0
@@ -158,26 +181,40 @@ class PostgresFTSStore(VectorStore):
                     score += count * (len(t) ** 0.5)
 
             if score > 0:
-                scored_chunks.append((
-                    score,
-                    cid,
-                    doc_id,
-                    kb_id,
-                    content,
-                    page_num,
-                    heading,
-                    chunk_idx,
-                    doc_title,
-                    dept_id,
-                    acc_lvl,
-                ))
+                scored_chunks.append(
+                    (
+                        score,
+                        cid,
+                        doc_id,
+                        kb_id,
+                        content,
+                        page_num,
+                        heading,
+                        chunk_idx,
+                        doc_title,
+                        dept_id,
+                        acc_lvl,
+                    )
+                )
 
         scored_chunks.sort(key=lambda x: x[0], reverse=True)
         top_chunks = scored_chunks[:top_k]
 
         results = []
         for rank, item in enumerate(top_chunks, start=1):
-            score, cid, doc_id, kb_id, content, page_num, heading, chunk_idx, doc_title, dept_id, acc_lvl = item
+            (
+                score,
+                cid,
+                doc_id,
+                kb_id,
+                content,
+                page_num,
+                heading,
+                chunk_idx,
+                doc_title,
+                dept_id,
+                acc_lvl,
+            ) = item
             results.append(
                 VectorSearchResult(
                     chunk_id=cid,

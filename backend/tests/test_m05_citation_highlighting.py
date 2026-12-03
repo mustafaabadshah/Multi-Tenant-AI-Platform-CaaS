@@ -137,7 +137,7 @@ def test_multi_chunk_vertical_slot_distribution():
     for i in range(len(citations) - 1):
         prev_bottom = y_positions[i] + citations[i]["bounding_box"]["height"]
         next_top = y_positions[i + 1]
-        assert next_top >= prev_bottom, f"Overlap detected between chunk {i} and {i+1}"
+        assert next_top >= prev_bottom, f"Overlap detected between chunk {i} and {i + 1}"
 
 
 def test_citation_security_and_anti_spoofing():

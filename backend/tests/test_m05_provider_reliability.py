@@ -66,7 +66,9 @@ def test_provider_registry_strict_lookup_unknown_provider():
 
 
 @pytest.mark.asyncio
-async def test_assistant_creation_rejects_unsupported_provider(db_session: AsyncSession, seed_data: dict):
+async def test_assistant_creation_rejects_unsupported_provider(
+    db_session: AsyncSession, seed_data: dict
+):
     """Server-side assistant creation rejects unknown or unapproved providers."""
     tenant = seed_data["tenant_a"]
     repo = AssistantRepository(session=db_session, tenant_id=tenant.id)
@@ -81,7 +83,9 @@ async def test_assistant_creation_rejects_unsupported_provider(db_session: Async
 
 
 @pytest.mark.asyncio
-async def test_assistant_creation_and_update_rejects_empty_model(db_session: AsyncSession, seed_data: dict):
+async def test_assistant_creation_and_update_rejects_empty_model(
+    db_session: AsyncSession, seed_data: dict
+):
     """Assistant creation and update reject empty or whitespace default_model."""
     tenant = seed_data["tenant_a"]
     repo = AssistantRepository(session=db_session, tenant_id=tenant.id)
@@ -179,7 +183,9 @@ def test_validate_provider_endpoint_allows_valid_local_and_remote_targets():
 @pytest.mark.asyncio
 async def test_openai_provider_handles_connect_timeout():
     """Connect timeout raises normalized LLMTimeoutError."""
-    provider = OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1")
+    provider = OpenAICompatibleLLMProvider(
+        name="openai", default_base_url="https://api.openai.com/v1"
+    )
     config = LLMConfig(provider="openai", model="gpt-4o", timeout_seconds=5)
 
     with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectTimeout("Connection timed out")):
@@ -191,7 +197,9 @@ async def test_openai_provider_handles_connect_timeout():
 @pytest.mark.asyncio
 async def test_openai_provider_handles_connect_error():
     """Connection failure raises normalized LLMConnectionError."""
-    provider = OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1")
+    provider = OpenAICompatibleLLMProvider(
+        name="openai", default_base_url="https://api.openai.com/v1"
+    )
     config = LLMConfig(provider="openai", model="gpt-4o")
 
     with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectError("Connection refused")):
@@ -203,7 +211,9 @@ async def test_openai_provider_handles_connect_error():
 @pytest.mark.asyncio
 async def test_openai_provider_handles_http_401_and_403_authentication():
     """HTTP 401 and 403 status codes raise LLMAuthenticationError."""
-    provider = OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1")
+    provider = OpenAICompatibleLLMProvider(
+        name="openai", default_base_url="https://api.openai.com/v1"
+    )
     config = LLMConfig(provider="openai", model="gpt-4o")
 
     # 401 Unauthorized
@@ -214,7 +224,9 @@ async def test_openai_provider_handles_http_401_and_403_authentication():
         assert "HTTP 401" in str(exc_info.value)
 
     # 403 Forbidden
-    mock_resp_403 = httpx.Response(status_code=403, json={"error": {"message": "Country not supported"}})
+    mock_resp_403 = httpx.Response(
+        status_code=403, json={"error": {"message": "Country not supported"}}
+    )
     with patch("httpx.AsyncClient.post", return_value=mock_resp_403):
         with pytest.raises(LLMAuthenticationError) as exc_info:
             await provider.generate([LLMMessage(role="user", content="Hi")], config)
@@ -224,10 +236,14 @@ async def test_openai_provider_handles_http_401_and_403_authentication():
 @pytest.mark.asyncio
 async def test_openai_provider_handles_http_429_rate_limiting():
     """HTTP 429 status code raises LLMRateLimitError."""
-    provider = OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1")
+    provider = OpenAICompatibleLLMProvider(
+        name="openai", default_base_url="https://api.openai.com/v1"
+    )
     config = LLMConfig(provider="openai", model="gpt-4o")
 
-    mock_resp_429 = httpx.Response(status_code=429, json={"error": {"message": "Rate limit exceeded"}})
+    mock_resp_429 = httpx.Response(
+        status_code=429, json={"error": {"message": "Rate limit exceeded"}}
+    )
     with patch("httpx.AsyncClient.post", return_value=mock_resp_429):
         with pytest.raises(LLMRateLimitError) as exc_info:
             await provider.generate([LLMMessage(role="user", content="Hi")], config)
@@ -237,7 +253,9 @@ async def test_openai_provider_handles_http_429_rate_limiting():
 @pytest.mark.asyncio
 async def test_openai_provider_handles_http_500_provider_error():
     """HTTP 500 status code raises LLMProviderError."""
-    provider = OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1")
+    provider = OpenAICompatibleLLMProvider(
+        name="openai", default_base_url="https://api.openai.com/v1"
+    )
     config = LLMConfig(provider="openai", model="gpt-4o")
 
     mock_resp_500 = httpx.Response(status_code=500, text="Internal Server Error")
@@ -253,7 +271,9 @@ async def test_openai_provider_handles_http_500_provider_error():
 
 
 @pytest.mark.asyncio
-async def test_sse_streaming_successful_lifecycle_and_ordering(db_session: AsyncSession, seed_data: dict):
+async def test_sse_streaming_successful_lifecycle_and_ordering(
+    db_session: AsyncSession, seed_data: dict
+):
     """Successful SSE stream emits message_start -> token -> usage -> message_complete in exact order."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -276,7 +296,9 @@ async def test_sse_streaming_successful_lifecycle_and_ordering(db_session: Async
     db_session.add(conv)
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     event_types: list[str] = []
     async for frame in runtime.stream_chat(conv.id, "Hello"):
@@ -293,7 +315,9 @@ async def test_sse_streaming_successful_lifecycle_and_ordering(db_session: Async
 
 
 @pytest.mark.asyncio
-async def test_sse_streaming_provider_failure_emits_sanitized_error_frame(db_session: AsyncSession, seed_data: dict):
+async def test_sse_streaming_provider_failure_emits_sanitized_error_frame(
+    db_session: AsyncSession, seed_data: dict
+):
     """When a provider stream fails, SSE emits message_error and aborts without message_complete."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -324,12 +348,16 @@ async def test_sse_streaming_provider_failure_emits_sanitized_error_frame(db_ses
     )
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     # Simulate provider failure during stream with a synthetic secret in error
     with patch(
         "app.llm.providers.openai_provider.OpenAICompatibleLLMProvider.generate_stream",
-        side_effect=LLMAuthenticationError("HTTP 401: Invalid key sk-live-secret-test-key-12345678"),
+        side_effect=LLMAuthenticationError(
+            "HTTP 401: Invalid key sk-live-secret-test-key-12345678"
+        ),
     ):
         frames: list[str] = [f async for f in runtime.stream_chat(conv.id, "Hi")]
 
@@ -342,7 +370,9 @@ async def test_sse_streaming_provider_failure_emits_sanitized_error_frame(db_ses
 
 
 @pytest.mark.asyncio
-async def test_sse_streaming_empty_response_stream_fails_safely(db_session: AsyncSession, seed_data: dict):
+async def test_sse_streaming_empty_response_stream_fails_safely(
+    db_session: AsyncSession, seed_data: dict
+):
     """If provider emits 0 tokens, stream fails with message_error and does not commit a blank message."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -365,14 +395,18 @@ async def test_sse_streaming_empty_response_stream_fails_safely(db_session: Asyn
     db_session.add(conv)
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     # Empty async generator simulating 0 token stream
     async def empty_stream(*args, **kwargs):
         if False:
             yield None
 
-    with patch("app.llm.providers.mock_provider.MockLLMProvider.generate_stream", side_effect=empty_stream):
+    with patch(
+        "app.llm.providers.mock_provider.MockLLMProvider.generate_stream", side_effect=empty_stream
+    ):
         frames = [f async for f in runtime.stream_chat(conv.id, "Hello?")]
 
     frame_str = "".join(frames)
@@ -381,14 +415,18 @@ async def test_sse_streaming_empty_response_stream_fails_safely(db_session: Asyn
     assert "message_complete" not in frame_str
 
     # Verify a visible error assistant message was persisted
-    msg_stmt = select(Message).where(Message.conversation_id == conv.id, Message.sender_type == "assistant")
+    msg_stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.sender_type == "assistant"
+    )
     messages = (await db_session.execute(msg_stmt)).scalars().all()
     assert len(messages) == 1
     assert "Empty response stream received" in messages[0].content
 
 
 @pytest.mark.asyncio
-async def test_sse_streaming_cancellation_cleans_up_without_completion(db_session: AsyncSession, seed_data: dict):
+async def test_sse_streaming_cancellation_cleans_up_without_completion(
+    db_session: AsyncSession, seed_data: dict
+):
     """Client disconnect / cancellation aborts stream without emitting message_complete or persisting."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -411,7 +449,9 @@ async def test_sse_streaming_cancellation_cleans_up_without_completion(db_sessio
     db_session.add(conv)
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     # Consume only the first 2 frames then simulate client disconnect (close generator)
     stream_gen = runtime.stream_chat(conv.id, "Long query...")
@@ -422,7 +462,9 @@ async def test_sse_streaming_cancellation_cleans_up_without_completion(db_sessio
     await stream_gen.aclose()
 
     # Verify no completed assistant message was written to database
-    msg_stmt = select(Message).where(Message.conversation_id == conv.id, Message.sender_type == "assistant")
+    msg_stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.sender_type == "assistant"
+    )
     messages = (await db_session.execute(msg_stmt)).scalars().all()
     assert len(messages) == 0
 
@@ -433,7 +475,9 @@ async def test_sse_streaming_cancellation_cleans_up_without_completion(db_sessio
 
 
 @pytest.mark.asyncio
-async def test_persistence_atomic_user_and_assistant_messages_with_citations(db_session: AsyncSession, seed_data: dict):
+async def test_persistence_atomic_user_and_assistant_messages_with_citations(
+    db_session: AsyncSession, seed_data: dict
+):
     """Successful stream atomically commits user message, assistant message, and citation records."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -456,15 +500,21 @@ async def test_persistence_atomic_user_and_assistant_messages_with_citations(db_
     db_session.add(conv)
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     # Execute full stream
     frames = [f async for f in runtime.stream_chat(conv.id, "What are the rules?")]
     assert any("message_complete" in f for f in frames)
 
     # Query DB
-    user_stmt = select(Message).where(Message.conversation_id == conv.id, Message.sender_type == "user")
-    asst_stmt = select(Message).where(Message.conversation_id == conv.id, Message.sender_type == "assistant")
+    user_stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.sender_type == "user"
+    )
+    asst_stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.sender_type == "assistant"
+    )
 
     user_msg = (await db_session.execute(user_stmt)).scalar_one_or_none()
     asst_msg = (await db_session.execute(asst_stmt)).scalar_one_or_none()
@@ -476,7 +526,9 @@ async def test_persistence_atomic_user_and_assistant_messages_with_citations(db_
 
 
 @pytest.mark.asyncio
-async def test_persistence_failure_leaves_clean_database_state(db_session: AsyncSession, seed_data: dict):
+async def test_persistence_failure_leaves_clean_database_state(
+    db_session: AsyncSession, seed_data: dict
+):
     """When generation fails midway, no phantom success message is persisted; the failure is persisted safely."""
     tenant = seed_data["tenant_a"]
     user = seed_data["user_a_owner"]
@@ -507,15 +559,21 @@ async def test_persistence_failure_leaves_clean_database_state(db_session: Async
     )
     await db_session.commit()
 
-    runtime = AssistantRuntime(session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True)
+    runtime = AssistantRuntime(
+        session=db_session, tenant_id=tenant.id, user_id=user.id, is_admin=True
+    )
 
     # Provider yields 1 token then fails
     async def failing_stream(*args, **kwargs):
         from app.llm.base import LLMStreamChunk
+
         yield LLMStreamChunk(content_delta="Partial token...")
         raise LLMConnectionError("Socket closed prematurely")
 
-    with patch("app.llm.providers.openai_provider.OpenAICompatibleLLMProvider.generate_stream", side_effect=failing_stream):
+    with patch(
+        "app.llm.providers.openai_provider.OpenAICompatibleLLMProvider.generate_stream",
+        side_effect=failing_stream,
+    ):
         frames = [f async for f in runtime.stream_chat(conv.id, "Will this fail?")]
 
     frame_str = "".join(frames)
@@ -524,7 +582,9 @@ async def test_persistence_failure_leaves_clean_database_state(db_session: Async
     assert "message_complete" not in frame_str
 
     # Database must NOT contain a phantom success message; the failure is persisted safely
-    asst_stmt = select(Message).where(Message.conversation_id == conv.id, Message.sender_type == "assistant")
+    asst_stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.sender_type == "assistant"
+    )
     asst_msg = (await db_session.execute(asst_stmt)).scalar_one_or_none()
     assert asst_msg is not None
     assert "LLM generation failed:" in asst_msg.content

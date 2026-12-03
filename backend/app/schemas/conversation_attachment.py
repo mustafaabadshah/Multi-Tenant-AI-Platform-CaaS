@@ -43,9 +43,15 @@ class ConversationAttachmentChunkResponse(BaseModel):
 
 
 class AttachmentPromotionRequest(BaseModel):
-    knowledge_base_id: Optional[uuid.UUID] = Field(default=None, description="Target Knowledge Base ID to promote attachment into")
-    target_knowledge_base_id: Optional[uuid.UUID] = Field(default=None, description="Target Knowledge Base ID alias")
-    title: Optional[str] = Field(default=None, description="Optional custom title for the promoted Knowledge Base document")
+    knowledge_base_id: Optional[uuid.UUID] = Field(
+        default=None, description="Target Knowledge Base ID to promote attachment into"
+    )
+    target_knowledge_base_id: Optional[uuid.UUID] = Field(
+        default=None, description="Target Knowledge Base ID alias"
+    )
+    title: Optional[str] = Field(
+        default=None, description="Optional custom title for the promoted Knowledge Base document"
+    )
 
 
 class AttachmentPromotionResponse(BaseModel):
@@ -69,7 +75,9 @@ class VoicePreferenceResponse(BaseModel):
 
 
 class VoicePreferenceUpdateRequest(BaseModel):
-    voice_mode: Optional[str] = Field(default=None, pattern="^(TEXT|DICTATION|LISTEN|VOICE_CONVERSATION)$")
+    voice_mode: Optional[str] = Field(
+        default=None, pattern="^(TEXT|DICTATION|LISTEN|VOICE_CONVERSATION)$"
+    )
     auto_read: Optional[bool] = None
     speech_rate: Optional[float] = Field(default=None, ge=0.5, le=2.0)
     preferred_voice: Optional[str] = None

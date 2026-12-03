@@ -186,10 +186,10 @@ function ConversationsContent() {
   const speechSynthesizerRef = useRef<BrowserSpeechSynthesizer | null>(null);
   const voiceSessionRef = useRef<VoiceSessionController | null>(null);
   const voiceModeRef = useRef<VoiceMode>(voiceMode);
-  voiceModeRef.current = voiceMode;
+  useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
   const isSubmittingVoiceRef = useRef<boolean>(false);
   const pendingApprovalsRef = useRef<ToolApprovalItem[]>([]);
-  pendingApprovalsRef.current = pendingApprovals;
+  useEffect(() => { pendingApprovalsRef.current = pendingApprovals; }, [pendingApprovals]);
   const handleSendMessageWithTextRef = useRef<(text?: string) => Promise<void>>(async () => {});
 
   // 1. Initialize Speech Engines & Voice Session Controller
@@ -812,7 +812,7 @@ function ConversationsContent() {
 
     // Optimistically push user message
     const tempUserMsg: MessageItem = {
-      id: "temp-user-" + Date.now(),
+      id: makeTempId("temp-user"),
       conversation_id: conv.id,
       sender_type: "user",
       content: textToSend,
@@ -895,7 +895,7 @@ function ConversationsContent() {
               } else if (eventType === "web_source_discovered") {
                 if (data.url) {
                   const webCit: MessageCitationItem = {
-                    id: "web-" + Math.random().toString(36).substring(2, 9),
+                    id: makeTempId("web"),
                     citation_num: accumulatedCitations.length + 1,
                     chunk_id: null,
                     document_name: data.title || data.domain || data.url,
@@ -927,7 +927,7 @@ function ConversationsContent() {
                   call_arguments: data.arguments || {},
                   status: "PENDING",
                   approval_token: data.token,
-                  expires_at: data.expires_at || new Date(Date.now() + 600000).toISOString(),
+                  expires_at: data.expires_at || defaultExpiryIso(),
                   created_at: new Date().toISOString(),
                 };
                 setPendingApprovals((prev) => {
@@ -962,7 +962,7 @@ function ConversationsContent() {
       // Finalize assistant message into list
       if (accumulatedText.trim()) {
         const finalAssistantMsg: MessageItem = {
-          id: "asst-" + Date.now(),
+          id: makeTempId("asst"),
           conversation_id: conv.id,
           sender_type: "assistant",
           content: accumulatedText,

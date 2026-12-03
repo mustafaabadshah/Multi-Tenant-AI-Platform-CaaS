@@ -1,6 +1,5 @@
 """Deterministic, CPU-friendly HTML Content Extractor for Web Intelligence (M27)."""
 
-import html
 import re
 from html.parser import HTMLParser
 from typing import Any
@@ -12,10 +11,22 @@ class _DOMContentExtractor(HTMLParser):
     Strips boilerplate: <script>, <style>, <nav>, <header>, <footer>, <aside>, <form>, <noscript>, <svg>.
     """
 
-    IGNORABLE_TAGS = frozenset({
-        "script", "style", "nav", "header", "footer", "aside",
-        "form", "noscript", "svg", "button", "iframe", "object",
-    })
+    IGNORABLE_TAGS = frozenset(
+        {
+            "script",
+            "style",
+            "nav",
+            "header",
+            "footer",
+            "aside",
+            "form",
+            "noscript",
+            "svg",
+            "button",
+            "iframe",
+            "object",
+        }
+    )
 
     BOILERPLATE_PATTERN = re.compile(
         r"(?:sidebar|sidenav|left-menu|menu-wrapper|top-nav|navbar|cookie-banner|cookie-notice|"
@@ -65,7 +76,9 @@ class _DOMContentExtractor(HTMLParser):
             content = attr_dict.get("content", "").strip()
             if not self.title and prop in ("og:title", "twitter:title"):
                 self.title = content
-            if not self.meta_description and (name == "description" or prop in ("og:description", "twitter:description")):
+            if not self.meta_description and (
+                name == "description" or prop in ("og:description", "twitter:description")
+            ):
                 self.meta_description = content
 
         if tag_lower in self.IGNORABLE_TAGS:
@@ -308,7 +321,8 @@ class WebContentExtractor:
             or "cf-browser-verification" in raw_lower
             or "captcha challenge" in raw_lower
             or "403 forbidden" in raw_lower
-            or "access denied" in raw_lower and len(raw_html) < 2000
+            or "access denied" in raw_lower
+            and len(raw_html) < 2000
         )
 
         # 2. Extract title & meta from full HTML first
@@ -336,7 +350,7 @@ class WebContentExtractor:
         for pattern in main_patterns:
             match = re.search(pattern, raw_html, re.IGNORECASE)
             if match:
-                candidate = raw_html[match.start():]
+                candidate = raw_html[match.start() :]
                 p_cand = _DOMContentExtractor()
                 try:
                     p_cand.feed(candidate)
@@ -357,12 +371,20 @@ class WebContentExtractor:
         joined_content = re.sub(r"\n{3,}", "\n\n", joined_content).strip()
         # Clean comment residue and leading navigation arrows/crumbs
         joined_content = re.sub(r"^[a-zA-Z0-9_\-]+:-->\s*", "", joined_content).strip()
-        joined_content = re.sub(r"^[❮❯<>\s]*(?:Previous|Next|Share|Home|Menu)[❮❯<>\s]*\n+", "", joined_content, flags=re.IGNORECASE)
+        joined_content = re.sub(
+            r"^[❮❯<>\s]*(?:Previous|Next|Share|Home|Menu)[❮❯<>\s]*\n+",
+            "",
+            joined_content,
+            flags=re.IGNORECASE,
+        )
 
         # Enforce bounds
         truncated = False
         if len(joined_content) > cls.MAX_EXTRACTED_CHARS:
-            joined_content = joined_content[: cls.MAX_EXTRACTED_CHARS] + "\n\n[Content truncated at length limit...]"
+            joined_content = (
+                joined_content[: cls.MAX_EXTRACTED_CHARS]
+                + "\n\n[Content truncated at length limit...]"
+            )
             truncated = True
 
         status = "SUCCESS"

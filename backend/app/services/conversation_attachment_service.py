@@ -13,11 +13,9 @@ from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.chunking.recursive import _split_text
 from app.models.conversation import (
-    Conversation,
     ConversationAttachment,
     ConversationAttachmentChunk,
 )
@@ -186,7 +184,9 @@ class ConversationAttachmentService:
                 Document.id == att.promoted_document_id,
                 Document.tenant_id == self.tenant_id,
             )
-            promoted_doc_exists = (await self.session.execute(chk_stmt)).scalar_one_or_none() is not None
+            promoted_doc_exists = (
+                await self.session.execute(chk_stmt)
+            ).scalar_one_or_none() is not None
 
         if not promoted_doc_exists:
             try:
@@ -216,7 +216,9 @@ class ConversationAttachmentService:
         if not att:
             raise ValueError("Attachment not found or access denied")
         if att.promoted_document_id:
-            raise ValueError(f"Attachment is already promoted to Knowledge Base document {att.promoted_document_id}")
+            raise ValueError(
+                f"Attachment is already promoted to Knowledge Base document {att.promoted_document_id}"
+            )
 
         # 1. Authorize target Knowledge Base
         kb_stmt = select(KnowledgeBase).where(
@@ -256,7 +258,10 @@ class ConversationAttachmentService:
             current_version_num=1,
             total_pages=att.total_pages,
             total_chunks=len(att_chunks),
-            metadata_json={"source": "conversation_promotion", "conversation_id": str(conversation_id)},
+            metadata_json={
+                "source": "conversation_promotion",
+                "conversation_id": str(conversation_id),
+            },
             access_level=kb.access_level,
         )
         self.session.add(promoted_doc)
@@ -315,7 +320,10 @@ class ConversationAttachmentService:
         """Search chunks across all active attachments in this conversation using relevance ranking."""
         stmt = (
             select(ConversationAttachmentChunk, ConversationAttachment.filename)
-            .join(ConversationAttachment, ConversationAttachmentChunk.attachment_id == ConversationAttachment.id)
+            .join(
+                ConversationAttachment,
+                ConversationAttachmentChunk.attachment_id == ConversationAttachment.id,
+            )
             .where(
                 ConversationAttachmentChunk.conversation_id == conversation_id,
                 ConversationAttachmentChunk.tenant_id == self.tenant_id,
@@ -360,7 +368,11 @@ class ConversationAttachmentService:
                     document_title=filename,
                     page_number=chunk.page_number,
                     heading_path=f"Attachment: {filename}",
-                    metadata={"source": "conversation_attachment", "filename": filename, "page": chunk.page_number},
+                    metadata={
+                        "source": "conversation_attachment",
+                        "filename": filename,
+                        "page": chunk.page_number,
+                    },
                 )
             )
 

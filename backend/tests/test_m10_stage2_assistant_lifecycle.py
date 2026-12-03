@@ -67,7 +67,10 @@ async def test_01_individual_assistant_creation(
         slug="solo-workspace",
     )
     from app.core.security import create_access_token
-    token = create_access_token(str(user.id), {"email": user.email, "tenant_id": str(tenant_ind.id)})
+
+    token = create_access_token(
+        str(user.id), {"email": user.email, "tenant_id": str(tenant_ind.id)}
+    )
 
     headers = {
         "Authorization": f"Bearer {token}",
@@ -464,7 +467,9 @@ async def test_10_streaming_cancellation(
     }
 
     # Simulate client reading only the first chunk and closing connection
-    async with client.stream("POST", "/api/v1/assistants/preview-test", json=payload, headers=headers) as resp:
+    async with client.stream(
+        "POST", "/api/v1/assistants/preview-test", json=payload, headers=headers
+    ) as resp:
         assert resp.status_code == 200
         first_chunk = None
         async for line in resp.aiter_lines():
@@ -527,7 +532,9 @@ async def test_11_citation_provenance_and_grounding(
         "knowledge_base_ids": [str(kb.id)],
     }
 
-    with patch("app.assistant_runtime.runtime.RetrievalService.search", return_value=mock_search_resp):
+    with patch(
+        "app.assistant_runtime.runtime.RetrievalService.search", return_value=mock_search_resp
+    ):
         res = await client.post("/api/v1/assistants/preview-test", json=payload, headers=headers)
         assert res.status_code == 200
         body = res.text
@@ -587,8 +594,12 @@ async def test_13_version_history_descending_order(
     )
     asst_id = c_res.json()["id"]
 
-    await client.put(f"/api/v1/assistants/{asst_id}", json={"name": "History Bot 2"}, headers=headers)
-    await client.put(f"/api/v1/assistants/{asst_id}", json={"name": "History Bot 3"}, headers=headers)
+    await client.put(
+        f"/api/v1/assistants/{asst_id}", json={"name": "History Bot 2"}, headers=headers
+    )
+    await client.put(
+        f"/api/v1/assistants/{asst_id}", json={"name": "History Bot 3"}, headers=headers
+    )
 
     v_res = await client.get(f"/api/v1/assistants/{asst_id}/versions", headers=headers)
     assert v_res.status_code == 200
@@ -668,7 +679,9 @@ async def test_15_published_assistant_lifecycle(
         "brand_color": "#2563EB",
         "allowed_domains": ["example.com", "*.acme.org"],
     }
-    pub_res = await client.post(f"/api/v1/assistants/{asst_id}/publish", json=pub_payload, headers=headers)
+    pub_res = await client.post(
+        f"/api/v1/assistants/{asst_id}/publish", json=pub_payload, headers=headers
+    )
     assert pub_res.status_code == 200, pub_res.text
     pub_data = pub_res.json()
 
@@ -750,7 +763,9 @@ async def test_17_cross_tenant_access_denial(
     assert get_b.status_code == 404
 
     # Tenant B attempts PUT
-    put_b = await client.put(f"/api/v1/assistants/{asst_id}", json={"name": "Hacked"}, headers=headers_b)
+    put_b = await client.put(
+        f"/api/v1/assistants/{asst_id}", json={"name": "Hacked"}, headers=headers_b
+    )
     assert put_b.status_code == 404
 
     # Tenant B attempts DELETE

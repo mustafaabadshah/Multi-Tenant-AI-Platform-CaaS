@@ -77,7 +77,10 @@ async def invite_member(
         )
 
     # Restrict owner and superadmin assignment
-    if payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value) and not ctx.is_owner:
+    if (
+        payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value)
+        and not ctx.is_owner
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only workspace owners can assign owner privileges",
@@ -94,7 +97,6 @@ async def invite_member(
 
     # Check if target user exists or create account
     user = await user_repo.get_by_email(payload.email)
-    newly_created_user = False
     if not user:
         # Create a new user with placeholder temporary password
         temp_pwd = hash_password(str(uuid.uuid4()))
@@ -104,7 +106,6 @@ async def invite_member(
             hashed_password=temp_pwd,
             full_name=name_from_email,
         )
-        newly_created_user = True
 
     # Check if already a member in this tenant
 
@@ -187,7 +188,10 @@ async def assign_member(
             detail=f"Role '{payload.role}' does not exist",
         )
 
-    if payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value) and not ctx.is_owner:
+    if (
+        payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value)
+        and not ctx.is_owner
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only workspace owners can assign owner privileges",
@@ -319,7 +323,6 @@ async def cancel_invitation(
     await db.commit()
 
 
-
 @router.patch("/{member_id}", response_model=MemberResponse)
 async def update_member(
     member_id: uuid.UUID,
@@ -340,7 +343,11 @@ async def update_member(
         )
 
     # Prevent self-role modification
-    if target_member.user_id == current_user.id and payload.role and payload.role != target_member.role.name:
+    if (
+        target_member.user_id == current_user.id
+        and payload.role
+        and payload.role != target_member.role.name
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Users cannot modify their own role",
@@ -348,7 +355,10 @@ async def update_member(
 
     new_role_id = None
     if payload.role:
-        if payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value) and not ctx.is_owner:
+        if (
+            payload.role in (SystemRole.TENANT_OWNER.value, SystemRole.PLATFORM_SUPERADMIN.value)
+            and not ctx.is_owner
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only workspace owners can assign owner privileges",

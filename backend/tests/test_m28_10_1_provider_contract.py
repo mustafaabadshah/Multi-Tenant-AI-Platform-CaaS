@@ -1,20 +1,16 @@
 """M28.10.1 Phase 2: Comprehensive 20-Scenario Provider Contract & Failure Modes Test Suite."""
 
 import json
-import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
 
-from app.assistant_runtime.runtime import format_user_facing_error
 from app.llm.base import (
     LLMAuthenticationError,
     LLMConfig,
-    LLMConnectionError,
     LLMMessage,
     LLMModelUnavailableError,
-    LLMProviderError,
     LLMRateLimitError,
     LLMResponseInvalidError,
     LLMStreamInterruptedError,
@@ -63,7 +59,9 @@ async def test_01_normal_streaming(test_config):
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
         chunks = []
-        async for chunk in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config):
+        async for chunk in provider.generate_stream(
+            [LLMMessage(role="user", content="Hi")], test_config
+        ):
             chunks.append(chunk.content_delta)
 
     assert "".join(chunks) == "Hello world!"
@@ -76,11 +74,13 @@ async def test_02_normal_non_streaming(test_config):
     payload = {
         "id": "chatcmpl-1",
         "object": "chat.completion",
-        "choices": [{
-            "message": {"role": "assistant", "content": "Normal completion"},
-            "finish_reason": "stop"
-        }],
-        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+        "choices": [
+            {
+                "message": {"role": "assistant", "content": "Normal completion"},
+                "finish_reason": "stop",
+            }
+        ],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
     }
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -110,6 +110,7 @@ async def test_03_usage_only_sse_event(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -117,7 +118,12 @@ async def test_03_usage_only_sse_event(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c.content_delta async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c.content_delta
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     assert "".join(chunks) == "Answer"
 
@@ -127,8 +133,8 @@ async def test_03_usage_only_sse_event(test_config):
 async def test_04_metadata_only_sse_event(test_config):
     provider = OpenAICompatibleLLMProvider("openai")
     sse_lines = [
-        ': ping / keepalive comment',
-        'event: ping',
+        ": ping / keepalive comment",
+        "event: ping",
         'data: {"id":"chatcmpl-123","model":"gpt-4o","choices":[]}',  # Empty choices
         'data: {"choices":[{"delta":{"content":"Valid"},"finish_reason":"stop"}]}',
         "data: [DONE]",
@@ -140,6 +146,7 @@ async def test_04_metadata_only_sse_event(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -147,7 +154,12 @@ async def test_04_metadata_only_sse_event(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c.content_delta async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c.content_delta
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     assert "".join(chunks) == "Valid"
 
@@ -188,7 +200,9 @@ async def test_07_provider_error_payload_in_json(test_config):
     provider = OpenAICompatibleLLMProvider("openai")
     mock_resp = MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json = MagicMock(return_value={"error": {"message": "Invalid API request parameters"}})
+    mock_resp.json = MagicMock(
+        return_value={"error": {"message": "Invalid API request parameters"}}
+    )
 
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
         mock_post.return_value = mock_resp
@@ -212,6 +226,7 @@ async def test_08_streaming_embedded_error_event(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -220,7 +235,9 @@ async def test_08_streaming_embedded_error_event(test_config):
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
         with pytest.raises(LLMStreamInterruptedError) as exc_info:
-            async for _ in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config):
+            async for _ in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            ):
                 pass
     assert "Midstream token allocation exhausted" in str(exc_info.value)
 
@@ -261,7 +278,9 @@ async def test_11_unsupported_model_raises_model_unavailable(test_config):
     provider = OpenAICompatibleLLMProvider("openai")
     mock_resp = MagicMock()
     mock_resp.status_code = 404
-    mock_resp.text = json.dumps({"error": {"message": "The model `gpt-99-nonexistent` does not exist"}})
+    mock_resp.text = json.dumps(
+        {"error": {"message": "The model `gpt-99-nonexistent` does not exist"}}
+    )
 
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
         mock_post.return_value = mock_resp
@@ -292,7 +311,7 @@ async def test_13_partial_and_compact_sse_frames(test_config):
     sse_lines = [
         'data:{"choices":[{"delta":{"content":"ChunkA"},"finish_reason":null}]}',
         'data: {"choices":[{"delta":{"content":"ChunkB"},"finish_reason":null}]}',
-        'data: [DONE]',
+        "data: [DONE]",
     ]
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -301,6 +320,7 @@ async def test_13_partial_and_compact_sse_frames(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -308,7 +328,12 @@ async def test_13_partial_and_compact_sse_frames(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c.content_delta async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c.content_delta
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     assert "".join(chunks) == "ChunkAChunkB"
 
@@ -322,7 +347,7 @@ async def test_14_multiple_tool_calls_in_stream(test_config):
         'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"Karachi\\"}"}}]},"finish_reason":null}]}',
         'data: {"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call_02","function":{"name":"web_search","arguments":"{\\"query\\":\\"solar\\"}"}}]},"finish_reason":null}]}',
         'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}',
-        'data: [DONE]',
+        "data: [DONE]",
     ]
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -331,6 +356,7 @@ async def test_14_multiple_tool_calls_in_stream(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -338,7 +364,12 @@ async def test_14_multiple_tool_calls_in_stream(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     final_chunk = [c for c in chunks if c.tool_calls]
     assert len(final_chunk) == 1
@@ -358,7 +389,7 @@ async def test_15_tool_call_json_fragmentation(test_config):
         'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_99","function":{"name":"calc","arguments":"{\\"exp"}}]},"finish_reason":null}]}',
         'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"ression\\":\\"2+2\\"}"}}]},"finish_reason":null}]}',
         'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}',
-        'data: [DONE]',
+        "data: [DONE]",
     ]
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -367,6 +398,7 @@ async def test_15_tool_call_json_fragmentation(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -374,7 +406,12 @@ async def test_15_tool_call_json_fragmentation(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     final_chunk = [c for c in chunks if c.tool_calls]
     assert len(final_chunk) == 1
@@ -402,7 +439,9 @@ async def test_16_network_interruption_mid_stream(test_config):
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
         with pytest.raises(LLMStreamInterruptedError) as exc_info:
-            async for _ in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config):
+            async for _ in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            ):
                 pass
     assert "interrupted mid-stream" in str(exc_info.value)
 
@@ -432,6 +471,7 @@ async def test_18_client_cancellation_generator_exit(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -452,7 +492,7 @@ async def test_19_empty_successful_stream(test_config):
     provider = OpenAICompatibleLLMProvider("openai")
     sse_lines = [
         'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}',
-        'data: [DONE]',
+        "data: [DONE]",
     ]
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -461,6 +501,7 @@ async def test_19_empty_successful_stream(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -468,7 +509,12 @@ async def test_19_empty_successful_stream(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c.content_delta async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c.content_delta
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     assert "".join(chunks) == ""
 
@@ -488,6 +534,7 @@ async def test_20_missing_final_event_clean_termination(test_config):
     async def mock_aiter():
         for line in sse_lines:
             yield line
+
     mock_resp.aiter_lines = mock_aiter
 
     mock_stream_ctx = MagicMock()
@@ -495,6 +542,11 @@ async def test_20_missing_final_event_clean_termination(test_config):
     mock_stream_ctx.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient.stream", return_value=mock_stream_ctx):
-        chunks = [c.content_delta async for c in provider.generate_stream([LLMMessage(role="user", content="Hi")], test_config)]
+        chunks = [
+            c.content_delta
+            async for c in provider.generate_stream(
+                [LLMMessage(role="user", content="Hi")], test_config
+            )
+        ]
 
     assert "".join(chunks) == "Final sentence."

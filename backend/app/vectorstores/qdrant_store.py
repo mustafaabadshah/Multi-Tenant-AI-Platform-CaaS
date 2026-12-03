@@ -17,6 +17,7 @@ logger = logging.getLogger("mmaip.vectorstores.qdrant")
 try:
     from qdrant_client import AsyncQdrantClient
     from qdrant_client.http import models as qmodels
+
     HAVE_QDRANT = True
 except ImportError:
     HAVE_QDRANT = False
@@ -33,7 +34,9 @@ class QdrantVectorStore(VectorStore):
     ):
         self.url = url or settings.QDRANT_URL
         self.api_key = api_key or settings.QDRANT_API_KEY
-        self.collection_name = collection_name or getattr(settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks")
+        self.collection_name = collection_name or getattr(
+            settings, "QDRANT_COLLECTION_NAME", "mmaip_knowledge_chunks"
+        )
         self._client: Optional[Any] = None
 
     @property
@@ -163,7 +166,9 @@ class QdrantVectorStore(VectorStore):
             must_conditions.append(
                 qmodels.FieldCondition(
                     key="knowledge_base_id",
-                    match=qmodels.MatchAny(any=[str(k) for k in filter_criteria.knowledge_base_ids]),
+                    match=qmodels.MatchAny(
+                        any=[str(k) for k in filter_criteria.knowledge_base_ids]
+                    ),
                 )
             )
 
@@ -229,7 +234,9 @@ class QdrantVectorStore(VectorStore):
         )
         try:
             collections = await client.get_collections()
-            matching_cols = [c.name for c in collections.collections if c.name.startswith(self.collection_name)]
+            matching_cols = [
+                c.name for c in collections.collections if c.name.startswith(self.collection_name)
+            ]
             for col in matching_cols:
                 await client.delete(collection_name=col, points_selector=filter_selector)
         except Exception as e:
@@ -254,7 +261,9 @@ class QdrantVectorStore(VectorStore):
         )
         try:
             collections = await client.get_collections()
-            matching_cols = [c.name for c in collections.collections if c.name.startswith(self.collection_name)]
+            matching_cols = [
+                c.name for c in collections.collections if c.name.startswith(self.collection_name)
+            ]
             for col in matching_cols:
                 await client.delete(collection_name=col, points_selector=filter_selector)
         except Exception as e:
@@ -263,7 +272,11 @@ class QdrantVectorStore(VectorStore):
 
     async def check_health(self) -> dict[str, Any]:
         if not HAVE_QDRANT:
-            return {"status": "unhealthy", "store": "qdrant", "error": "qdrant-client not installed"}
+            return {
+                "status": "unhealthy",
+                "store": "qdrant",
+                "error": "qdrant-client not installed",
+            }
         try:
             client = self._get_client()
             cols = await client.get_collections()

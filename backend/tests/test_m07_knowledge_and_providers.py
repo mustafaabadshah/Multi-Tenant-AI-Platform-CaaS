@@ -6,18 +6,16 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, Response
+from httpx import AsyncClient
 
-from app.core.crypto import encrypt_secret
-from app.llm import LLMConfig, get_llm_registry
+from app.llm import get_llm_registry
 from app.llm.capabilities import get_model_capability, get_provider_models
 from app.models.knowledge import Document, DocumentChunk, KnowledgeBase
-from app.models.provider import ProviderCredential, ProviderUsageLog
-from app.schemas.provider import URLIngestRequest
-from app.services.byok_vault import BYOKVaultService
-from app.services.ingestion.url_ingestion import SSRFValidationError, fetch_url_content_safe, validate_destination_ip
+from app.services.ingestion.url_ingestion import (
+    SSRFValidationError,
+    validate_destination_ip,
+)
 from app.services.quota_service import QuotaService
-
 
 # ---------------------------------------------------------------------------
 # Feature F: Provider Registry & Capabilities
@@ -192,7 +190,9 @@ async def test_byok_cross_tenant_isolation(client: AsyncClient, seed_data: dict)
 
 
 @pytest.mark.asyncio
-async def test_quota_accounting_and_summary_endpoint(client: AsyncClient, seed_data: dict, db_session):
+async def test_quota_accounting_and_summary_endpoint(
+    client: AsyncClient, seed_data: dict, db_session
+):
     """Test quota summary endpoint and atomic usage logging."""
     tenant_id = seed_data["tenant_a"].id
     headers = {
@@ -348,7 +348,9 @@ async def test_url_ingest_mock_success(client: AsyncClient, seed_data: dict):
 
 
 @pytest.mark.asyncio
-async def test_document_chunk_inspector_provenance(client: AsyncClient, seed_data: dict, db_session):
+async def test_document_chunk_inspector_provenance(
+    client: AsyncClient, seed_data: dict, db_session
+):
     """Verify GET /api/v1/documents/{document_id}/chunks exposes accurate provenance and enforces tenant isolation."""
     tenant_a_id = seed_data["tenant_a"].id
     tenant_b_id = seed_data["tenant_b"].id
@@ -432,7 +434,9 @@ async def test_document_chunk_inspector_provenance(client: AsyncClient, seed_dat
 
 
 @pytest.mark.asyncio
-async def test_retrieval_playground_query_and_metrics(client: AsyncClient, seed_data: dict, db_session):
+async def test_retrieval_playground_query_and_metrics(
+    client: AsyncClient, seed_data: dict, db_session
+):
     """Verify POST /api/v1/retrieval/playground returns measured latency, scores, and provenance."""
     tenant_a_id = seed_data["tenant_a"].id
     tenant_b_id = seed_data["tenant_b"].id
@@ -497,5 +501,7 @@ async def test_retrieval_playground_query_and_metrics(client: AsyncClient, seed_
     assert data["total_results"] >= 0
 
     # Cross-tenant query: Tenant B queries Tenant A's KB -> 404
-    resp_cross = await client.post("/api/v1/retrieval/playground", json=query_payload, headers=headers_b)
+    resp_cross = await client.post(
+        "/api/v1/retrieval/playground", json=query_payload, headers=headers_b
+    )
     assert resp_cross.status_code == 404

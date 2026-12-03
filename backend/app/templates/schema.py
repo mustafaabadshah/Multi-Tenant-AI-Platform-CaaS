@@ -1,6 +1,7 @@
 """Data-driven Assistant Template Schemas."""
 
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -48,7 +49,8 @@ class AssistantTemplate(BaseModel):
         default=0.4, description="Recommended model generation temperature"
     )
     requires_knowledge: bool = Field(
-        default=False, description="Whether knowledge is strictly required (always False; knowledge is optional)"
+        default=False,
+        description="Whether knowledge is strictly required (always False; knowledge is optional)",
     )
 
 

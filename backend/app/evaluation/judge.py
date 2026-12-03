@@ -62,7 +62,9 @@ class JudgeEvaluator:
                 "judge_model": "local_heuristics",
                 "prompt_version": JUDGE_PROMPT_VERSION,
                 "faithfulness_score": faithfulness,
-                "relevance_score": 0.85 if generated_answer and len(generated_answer.split()) > 5 else 0.2,
+                "relevance_score": 0.85
+                if generated_answer and len(generated_answer.split()) > 5
+                else 0.2,
                 "abstention_score": abstention,
                 "reasoning": "Deterministic heuristic evaluation (no external judge LLM key configured).",
             }
@@ -134,6 +136,8 @@ class JudgeEvaluator:
                 "prompt_version": JUDGE_PROMPT_VERSION,
                 "faithfulness_score": calculate_faithfulness(generated_answer, retrieved_contexts),
                 "relevance_score": 0.5,
-                "abstention_score": calculate_abstention_accuracy(generated_answer, is_unanswerable),
+                "abstention_score": calculate_abstention_accuracy(
+                    generated_answer, is_unanswerable
+                ),
                 "reasoning": f"Judge invocation failed ({str(e)}), deterministic fallback applied.",
             }

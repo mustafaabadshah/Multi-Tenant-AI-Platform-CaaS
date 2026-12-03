@@ -1,29 +1,21 @@
 """M20.1 Integration verification suite: Real Python SDK MCP Server, SSRF Security, and Agent Approvals."""
 
-import asyncio
+import ipaddress
 import socket
-import uuid
-from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import Response
 from mcp.server.mcpserver import MCPServer
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.testclient import TestClient
 
 from app.assistant_runtime.runtime import AssistantRuntime
-from app.core.config import settings
 from app.models.assistant import Assistant
-from app.models.conversation import Conversation, Message
-from app.models.mcp import ToolApproval, ToolInvocationLog
-from app.services.mcp.client import MCPClientError, MCPClientService
+from app.models.conversation import Conversation
+from app.services.mcp.client import MCPClientService
 from app.services.tools.approval_service import ToolApprovalService
 from app.services.tools.ssrf import SSRFSecurityError, validate_outbound_url
-
-
-import ipaddress
 
 
 def _mock_dns_resolver(host, port=None, *args, **kwargs):
@@ -132,7 +124,9 @@ async def test_mcp_client_service_secret_redaction_and_fingerprinting():
     schema_2 = {"properties": {"a": {"type": "integer"}, "b": {"type": "string"}}, "type": "object"}
     fp_1 = MCPClientService.calculate_schema_fingerprint(schema_1)
     fp_2 = MCPClientService.calculate_schema_fingerprint(schema_2)
-    assert fp_1 == fp_2, "Fingerprints for semantically equivalent schemas must match regardless of key order"
+    assert fp_1 == fp_2, (
+        "Fingerprints for semantically equivalent schemas must match regardless of key order"
+    )
 
     # 2. Risk inference check
     risk, req_approval = MCPClientService.infer_tool_risk("delete_database", "Destroys all records")
@@ -151,7 +145,9 @@ async def test_mcp_client_service_secret_redaction_and_fingerprinting():
             "jsonrpc": "2.0",
             "id": 2,
             "result": {
-                "content": [{"type": "text", "text": "Api Key is sk-liveabcdef123456789 and secret token"}]
+                "content": [
+                    {"type": "text", "text": "Api Key is sk-liveabcdef123456789 and secret token"}
+                ]
             },
         },
     )
@@ -287,6 +283,6 @@ async def test_agentic_bounded_loop_enforcement(db_session: AsyncSession, seed_d
     ):
         events.append(event)
 
-    full_stream = "".join(events)
+    "".join(events)
     # Verify execution produced tokens or SSE events and halted within bound
     assert len(events) > 0

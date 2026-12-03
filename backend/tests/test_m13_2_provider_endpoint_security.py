@@ -58,9 +58,7 @@ def _block_real_dns(monkeypatch):
 
 
 PROVIDERS = [
-    OpenAICompatibleLLMProvider(
-        name="openai", default_base_url="https://api.openai.com/v1"
-    ),
+    OpenAICompatibleLLMProvider(name="openai", default_base_url="https://api.openai.com/v1"),
     GroqLLMProvider(),
     AnthropicLLMProvider(),
     GeminiLLMProvider(),
@@ -111,17 +109,13 @@ def test_embedded_credentials_are_not_echoed():
 
 
 def test_rejects_mixed_public_and_private_dns_answers(monkeypatch):
-    monkeypatch.setattr(
-        socket, "getaddrinfo", _getaddrinfo(PUBLIC_IP, "10.0.0.5")
-    )
+    monkeypatch.setattr(socket, "getaddrinfo", _getaddrinfo(PUBLIC_IP, "10.0.0.5"))
     with pytest.raises(ValueError, match="private"):
         validate_provider_endpoint("https://api.example.com/v1")
 
 
 def test_rejects_mixed_public_and_loopback_ipv6_answers(monkeypatch):
-    monkeypatch.setattr(
-        socket, "getaddrinfo", _getaddrinfo(PUBLIC_IP, "::1")
-    )
+    monkeypatch.setattr(socket, "getaddrinfo", _getaddrinfo(PUBLIC_IP, "::1"))
     with pytest.raises(ValueError, match="loopback"):
         validate_provider_endpoint("https://api.example.com/v1")
 
@@ -176,9 +170,7 @@ def test_allow_local_permits_operator_loopback_only(monkeypatch):
 
 def test_allow_local_never_permits_cloud_metadata():
     with pytest.raises(ValueError, match="cloud metadata"):
-        validate_provider_endpoint(
-            "http://169.254.169.254/latest/meta-data/", allow_local=True
-        )
+        validate_provider_endpoint("http://169.254.169.254/latest/meta-data/", allow_local=True)
     with pytest.raises(ValueError, match="cloud metadata"):
         validate_provider_endpoint(
             "http://metadata.google.internal/computeMetadata/v1", allow_local=True
@@ -239,9 +231,7 @@ def test_provider_accepts_public_custom_endpoint_when_enabled(provider, monkeypa
         provider=provider.provider_name,
         base_url="https://custom.example.com/v1",
     )
-    assert (
-        provider._resolve_base_url(config) == "https://custom.example.com/v1"
-    )
+    assert provider._resolve_base_url(config) == "https://custom.example.com/v1"
 
 
 @pytest.mark.parametrize("provider", PROVIDERS, ids=PROVIDER_IDS)
@@ -262,8 +252,7 @@ def test_omniroute_operator_endpoint_may_use_localhost(monkeypatch):
         name="omniroute", default_base_url="http://localhost:20128/v1"
     )
     assert (
-        provider._resolve_base_url(LLMConfig(provider="omniroute"))
-        == "http://localhost:20128/v1"
+        provider._resolve_base_url(LLMConfig(provider="omniroute")) == "http://localhost:20128/v1"
     )
 
 
@@ -334,8 +323,7 @@ async def test_provider_clients_constructed_without_redirects(provider, monkeypa
     assert await provider.validate_key(config) is True
     assert _StubAsyncClient.instances
     assert all(
-        client.kwargs.get("follow_redirects") is False
-        for client in _StubAsyncClient.instances
+        client.kwargs.get("follow_redirects") is False for client in _StubAsyncClient.instances
     )
 
 
@@ -343,9 +331,7 @@ async def test_provider_clients_constructed_without_redirects(provider, monkeypa
 # BYOK enforcement before persistence / HTTP
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_byok_create_rejects_custom_endpoint_when_disabled(
-    client, seed_data, monkeypatch
-):
+async def test_byok_create_rejects_custom_endpoint_when_disabled(client, seed_data, monkeypatch):
     monkeypatch.setattr(settings, "CUSTOM_PROVIDER_ENDPOINTS_ENABLED", False)
     headers = {
         "Authorization": f"Bearer {seed_data['token_a_owner']}",

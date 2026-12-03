@@ -10,6 +10,7 @@ from app.vectorstores.base import VectorSearchResult
 @dataclass
 class FormattedCitation:
     """Structured citation item linking a retrieved passage directly to its source document."""
+
     citation_index: int
     label: str
     chunk_id: uuid.UUID

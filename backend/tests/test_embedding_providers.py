@@ -49,11 +49,12 @@ async def test_sentence_transformer_cpu_provider():
     assert len(batch_res.embeddings[1]) == 384
 
 
-
 @pytest.mark.asyncio
 async def test_mock_embedding_provider_deterministic_dimensions():
     provider = MockEmbeddingProvider()
-    cfg_1536 = EmbeddingProviderConfig(provider_name="mock", model_name="mock-embedding-v1", dimensions=1536)
+    cfg_1536 = EmbeddingProviderConfig(
+        provider_name="mock", model_name="mock-embedding-v1", dimensions=1536
+    )
     res_1536 = await provider.embed_text("Antigravity retrieval platform", cfg_1536)
     assert len(res_1536.vector) == 1536
     assert res_1536.dimensions == 1536
@@ -63,7 +64,9 @@ async def test_mock_embedding_provider_deterministic_dimensions():
     assert res_1536.vector == res_duplicate.vector
 
     # Test small dimensions
-    cfg_384 = EmbeddingProviderConfig(provider_name="mock", model_name="mock-embedding-small", dimensions=384)
+    cfg_384 = EmbeddingProviderConfig(
+        provider_name="mock", model_name="mock-embedding-small", dimensions=384
+    )
     res_384 = await provider.embed_text("Antigravity retrieval platform", cfg_384)
     assert len(res_384.vector) == 384
     assert res_384.dimensions == 384
@@ -72,7 +75,9 @@ async def test_mock_embedding_provider_deterministic_dimensions():
 @pytest.mark.asyncio
 async def test_local_cpu_embedding_provider():
     provider = LocalEmbeddingProvider()
-    cfg = EmbeddingProviderConfig(provider_name="local", model_name="local-feature-projection", dimensions=384)
+    cfg = EmbeddingProviderConfig(
+        provider_name="local", model_name="local-feature-projection", dimensions=384
+    )
     res = await provider.embed_text("Enterprise Multi-Tenant Knowledge Base", cfg)
     assert len(res.vector) == 384
     # Ensure vector is non-zero
@@ -82,7 +87,9 @@ async def test_local_cpu_embedding_provider():
 @pytest.mark.asyncio
 async def test_batch_embedding_preserves_order():
     provider = MockEmbeddingProvider()
-    cfg = EmbeddingProviderConfig(provider_name="mock", model_name="mock-embedding-v1", dimensions=128, batch_size=2)
+    cfg = EmbeddingProviderConfig(
+        provider_name="mock", model_name="mock-embedding-v1", dimensions=128, batch_size=2
+    )
     texts = [
         "First chunk about engineering",
         "Second chunk about human resources",

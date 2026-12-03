@@ -1,6 +1,5 @@
 """Retrieval search and preview endpoints with strict multi-tenant authorization."""
 
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -136,6 +135,7 @@ async def playground_search(
 ) -> PlaygroundSearchResponse:
     """Execute dedicated Retrieval Playground query returning ranking, latency, and truth-tested scores."""
     import time
+
     start_time = time.perf_counter()
 
     is_admin = ctx.role.name in ("tenant_owner", "org_admin", "platform_superadmin")
@@ -193,5 +193,3 @@ async def playground_search(
         total_results=len(chunk_results),
         results=chunk_results,
     )
-
-

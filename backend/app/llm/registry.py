@@ -66,7 +66,9 @@ class LLMProviderRegistry:
         if key not in self._providers:
             if not strict and "mock" in self._providers:
                 return self._providers["mock"]
-            raise KeyError(f"LLM provider '{key}' is not registered. Available: {list(self._providers.keys())}")
+            raise KeyError(
+                f"LLM provider '{key}' is not registered. Available: {list(self._providers.keys())}"
+            )
         return self._providers[key]
 
     def list_providers(self) -> list[dict[str, Any]]:
@@ -115,27 +117,29 @@ class LLMProviderRegistry:
             if name in self._providers:
                 info = meta.get(name, {"display_name": name.capitalize(), "description": ""})
                 models = cap_reg.get_by_provider(name)
-                output.append({
-                    "name": name,
-                    "display_name": info["display_name"],
-                    "description": info["description"],
-                    "requires_api_key": info.get("requires_api_key", True),
-                    "default_base_url": info.get("default_base_url"),
-                    "models": [
-                        {
-                            "model_id": m.model_id,
-                            "display_name": m.display_name,
-                            "context_window": m.context_window,
-                            "max_output_tokens": m.max_output_tokens,
-                            "supports_streaming": m.supports_streaming,
-                            "supports_tools": m.supports_tools,
-                            "supports_vision": m.supports_vision,
-                            "supports_audio": m.supports_audio,
-                            "description": m.description,
-                        }
-                        for m in models
-                    ],
-                })
+                output.append(
+                    {
+                        "name": name,
+                        "display_name": info["display_name"],
+                        "description": info["description"],
+                        "requires_api_key": info.get("requires_api_key", True),
+                        "default_base_url": info.get("default_base_url"),
+                        "models": [
+                            {
+                                "model_id": m.model_id,
+                                "display_name": m.display_name,
+                                "context_window": m.context_window,
+                                "max_output_tokens": m.max_output_tokens,
+                                "supports_streaming": m.supports_streaming,
+                                "supports_tools": m.supports_tools,
+                                "supports_vision": m.supports_vision,
+                                "supports_audio": m.supports_audio,
+                                "description": m.description,
+                            }
+                            for m in models
+                        ],
+                    }
+                )
         return output
 
 

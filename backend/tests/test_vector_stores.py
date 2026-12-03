@@ -83,7 +83,9 @@ async def test_fts_store_lexical_search_and_ranking(db_session: AsyncSession, se
 
 
 @pytest.mark.asyncio
-async def test_pgvector_store_upsert_and_similarity_ranking(db_session: AsyncSession, seed_data: dict):
+async def test_pgvector_store_upsert_and_similarity_ranking(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     pg_store = PgVectorStore(db_session)
 
@@ -161,7 +163,9 @@ async def test_pgvector_store_upsert_and_similarity_ranking(db_session: AsyncSes
 
 
 @pytest.mark.asyncio
-async def test_pgvector_store_rejects_dimension_mismatch_on_upsert(db_session: AsyncSession, seed_data: dict):
+async def test_pgvector_store_rejects_dimension_mismatch_on_upsert(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     pg_store = PgVectorStore(db_session)
     kb_id = uuid.uuid4()
@@ -180,11 +184,15 @@ async def test_pgvector_store_rejects_dimension_mismatch_on_upsert(db_session: A
 
 
 @pytest.mark.asyncio
-async def test_pgvector_store_filters_by_dimension_on_search(db_session: AsyncSession, seed_data: dict):
+async def test_pgvector_store_filters_by_dimension_on_search(
+    db_session: AsyncSession, seed_data: dict
+):
     tenant_a = seed_data["tenant_a"]
     pg_store = PgVectorStore(db_session)
 
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Dim Isolation KB", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Dim Isolation KB", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
@@ -254,4 +262,3 @@ def test_qdrant_store_isolates_collections_by_dimension():
     assert store._collection_for_dim(384) == "test_col_384"
     assert store._collection_for_dim(1536) == "test_col_1536"
     assert store._collection_for_dim(384) != store._collection_for_dim(1536)
-

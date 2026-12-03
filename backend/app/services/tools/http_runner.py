@@ -15,6 +15,7 @@ DEFAULT_MAX_RESPONSE_BYTES = 1048576  # 1 MB
 
 class ToolExecutionError(RuntimeError):
     """Raised when a tool execution fails due to network, validation, or timeout errors."""
+
     pass
 
 
@@ -30,7 +31,9 @@ async def execute_custom_http_tool(
 ) -> dict[str, Any]:
     """Execute a validated outbound HTTP tool request safely."""
     # 1. SSRF & URL Validation
-    validated_url = validate_outbound_url(endpoint_url, allow_http_for_testing=allow_http_for_testing)
+    validated_url = validate_outbound_url(
+        endpoint_url, allow_http_for_testing=allow_http_for_testing
+    )
 
     clean_method = method.upper().strip()
     if clean_method not in ("GET", "POST", "PUT", "PATCH", "DELETE"):
@@ -53,7 +56,9 @@ async def execute_custom_http_tool(
                 headers=effective_headers,
                 params=query_params or {},
                 json=body if isinstance(body, (dict, list)) else None,
-                content=str(body) if body is not None and not isinstance(body, (dict, list)) else None,
+                content=str(body)
+                if body is not None and not isinstance(body, (dict, list))
+                else None,
             )
 
             # Cap request size

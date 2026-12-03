@@ -233,7 +233,9 @@ class PublishingService:
 
         await self.session.commit()
         await self.session.refresh(pub)
-        logger.info(f"Assistant {assistant_id} published with public_id={pub.public_id}, visibility={pub.visibility}")
+        logger.info(
+            f"Assistant {assistant_id} published with public_id={pub.public_id}, visibility={pub.visibility}"
+        )
         return pub
 
     async def unpublish_assistant(self, assistant_id: uuid.UUID) -> AssistantPublication:
@@ -271,7 +273,9 @@ class PublishingService:
         await self.session.refresh(pub)
         return pub
 
-    async def get_by_public_id(self, public_id: str) -> Optional[tuple[AssistantPublication, Assistant]]:
+    async def get_by_public_id(
+        self, public_id: str
+    ) -> Optional[tuple[AssistantPublication, Assistant]]:
         """Resolve publication and underlying assistant by public opaque ID."""
         stmt = (
             select(AssistantPublication, Assistant)
@@ -300,9 +304,15 @@ class PublishingService:
             )
             existing = (await self.session.execute(stmt)).scalar_one_or_none()
             if existing:
-                exp = existing.expires_at if existing.expires_at.tzinfo else existing.expires_at.replace(tzinfo=UTC)
+                exp = (
+                    existing.expires_at
+                    if existing.expires_at.tzinfo
+                    else existing.expires_at.replace(tzinfo=UTC)
+                )
                 if exp <= now:
-                    logger.warning(f"Public chat session {existing.id} expired at {existing.expires_at}")
+                    logger.warning(
+                        f"Public chat session {existing.id} expired at {existing.expires_at}"
+                    )
                     raise HTTPException(
                         status_code=status.HTTP_401_UNAUTHORIZED,
                         detail="Public chat session has expired. Please start a new session.",
@@ -318,7 +328,9 @@ class PublishingService:
             tenant_id=self.tenant_id,
             publication_id=publication_id,
             conversation_id=conversation_id,
-            session_token=session_token.strip() if session_token else f"sess_{secrets.token_urlsafe(24)}",
+            session_token=session_token.strip()
+            if session_token
+            else f"sess_{secrets.token_urlsafe(24)}",
             client_ip_hash=secrets.token_hex(16) if client_ip else None,
             user_agent=user_agent[:250] if user_agent else None,
             expires_at=now + timedelta(days=7),

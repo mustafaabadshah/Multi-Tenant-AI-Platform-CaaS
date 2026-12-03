@@ -7,7 +7,6 @@ and lightweight OCR extraction.
 import io
 import time
 from pathlib import Path
-from typing import Any
 
 from PIL import Image
 
@@ -59,7 +58,9 @@ class ImageParser(DocumentParser):
         ext = Path(filename).suffix.lower() if filename else ""
         return ext in self.supported_extensions
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
         dimensions = (0, 0)
@@ -80,7 +81,9 @@ class ImageParser(DocumentParser):
             warnings.extend(ocr_res.warnings)
 
         clean_text = ocr_res.text.strip() if ocr_res.text else ""
-        display_text = clean_text or f"[{img_format} Image: {filename} ({dimensions[0]}x{dimensions[1]})]"
+        display_text = (
+            clean_text or f"[{img_format} Image: {filename} ({dimensions[0]}x{dimensions[1]})]"
+        )
 
         page = ExtractedPage(
             page_number=1,

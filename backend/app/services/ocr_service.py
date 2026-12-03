@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 from PIL import Image
 
@@ -24,6 +24,7 @@ Image.MAX_IMAGE_PIXELS = 25_000_000
 @dataclass
 class OCRResult:
     """Normalized OCR extraction result."""
+
     text: str = ""
     confidence: Optional[float] = None
     success: bool = True
@@ -161,7 +162,9 @@ class OCRService:
                 ratio = min(self.MAX_DIMENSION / orig_w, self.MAX_DIMENSION / orig_h)
                 new_w, new_h = int(orig_w * ratio), int(orig_h * ratio)
                 image = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
-                warnings.append(f"Image downscaled from {orig_w}x{orig_h} to {new_w}x{new_h} for OCR stability.")
+                warnings.append(
+                    f"Image downscaled from {orig_w}x{orig_h} to {new_w}x{new_h} for OCR stability."
+                )
 
             # Convert to RGB if needed (handles RGBA, Palette, 1-bit)
             if image.mode not in ("L", "RGB"):

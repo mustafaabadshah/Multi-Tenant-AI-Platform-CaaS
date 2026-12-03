@@ -5,7 +5,12 @@ from app.assistant_runtime.markdown_normalizer import normalize_markdown
 from app.llm.base import LLMMessage
 from app.vectorstores.base import VectorSearchResult
 
-__all__ = ["estimate_tokens", "sanitize_untrusted_content", "build_rag_context", "normalize_markdown"]
+__all__ = [
+    "estimate_tokens",
+    "sanitize_untrusted_content",
+    "build_rag_context",
+    "normalize_markdown",
+]
 
 
 def estimate_tokens(text: str) -> int:
@@ -74,21 +79,41 @@ def build_rag_context(
         safe_title = sanitize_untrusted_content(raw_title).strip()
         safe_content = sanitize_untrusted_content(item.content).strip()
 
-        heading = item.heading_path or (item.metadata.get("heading_path") if item.metadata else None)
+        heading = item.heading_path or (
+            item.metadata.get("heading_path") if item.metadata else None
+        )
         meta = item.metadata if isinstance(item.metadata, dict) else {}
-        is_web = str(meta.get("source_type", "")).startswith("web") or (meta.get("mime_type") in ("text/html", "application/x-web-source"))
-        source_url = meta.get("source_url") or meta.get("url") or (item.document_id if is_web and str(item.document_id).startswith("http") else None)
+        is_web = str(meta.get("source_type", "")).startswith("web") or (
+            meta.get("mime_type") in ("text/html", "application/x-web-source")
+        )
+        source_url = (
+            meta.get("source_url")
+            or meta.get("url")
+            or (item.document_id if is_web and str(item.document_id).startswith("http") else None)
+        )
         domain = meta.get("domain") or meta.get("hostname")
         is_ocr = bool(meta.get("ocr_derived") or meta.get("is_ocr"))
 
-        resolved_page = item.page_number if item.page_number is not None else meta.get("page_number")
+        resolved_page = (
+            item.page_number if item.page_number is not None else meta.get("page_number")
+        )
         actual_page_num = resolved_page if (resolved_page is not None and not is_web) else None
-        page_info = f" (Page {actual_page_num})" if actual_page_num else (" [OCR Derived]" if is_ocr else "")
-        source_label = f"Web Source ({source_url or domain})" if is_web else ("Image Source" if is_ocr else "Source")
+        page_info = (
+            f" (Page {actual_page_num})"
+            if actual_page_num
+            else (" [OCR Derived]" if is_ocr else "")
+        )
+        source_label = (
+            f"Web Source ({source_url or domain})"
+            if is_web
+            else ("Image Source" if is_ocr else "Source")
+        )
 
         # Bound individual chunk snippet length to prevent single-chunk budget monopoly and allow multiple chunks to fit
         bounded_content = safe_content[:1000]
-        block_text = f"[{len(citations) + 1}] {source_label}: {safe_title}{page_info}\n{bounded_content}"
+        block_text = (
+            f"[{len(citations) + 1}] {source_label}: {safe_title}{page_info}\n{bounded_content}"
+        )
         block_toks = estimate_tokens(block_text)
 
         # Enforce strict knowledge budget: do not exceed max_knowledge_tokens
@@ -99,7 +124,9 @@ def build_rag_context(
         bbox = None
         if item.metadata and isinstance(item.metadata, dict):
             raw_bbox = item.metadata.get("bounding_box")
-            if isinstance(raw_bbox, dict) and all(k in raw_bbox for k in ("page", "x", "y", "width", "height")):
+            if isinstance(raw_bbox, dict) and all(
+                k in raw_bbox for k in ("page", "x", "y", "width", "height")
+            ):
                 bbox = {
                     "page": int(raw_bbox["page"]),
                     "x": float(raw_bbox["x"]),
@@ -109,22 +136,24 @@ def build_rag_context(
                 }
 
         cit_num = len(citations) + 1
-        citations.append({
-            "id": str(item.chunk_id),
-            "citation_num": cit_num,
-            "chunk_id": str(item.chunk_id),
-            "document_name": safe_title,
-            "page_number": actual_page_num,
-            "heading_path": heading,
-            "snippet": safe_content[:300],
-            "citation_text": safe_content[:300],
-            "score": round(float(item.score), 4) if item.score is not None else None,
-            "bounding_box": None if is_web else bbox,
-            "source_type": meta.get("source_type") or ("web" if is_web else "document"),
-            "source_url": source_url,
-            "domain": domain,
-            "ocr_derived": is_ocr,
-        })
+        citations.append(
+            {
+                "id": str(item.chunk_id),
+                "citation_num": cit_num,
+                "chunk_id": str(item.chunk_id),
+                "document_name": safe_title,
+                "page_number": actual_page_num,
+                "heading_path": heading,
+                "snippet": safe_content[:300],
+                "citation_text": safe_content[:300],
+                "score": round(float(item.score), 4) if item.score is not None else None,
+                "bounding_box": None if is_web else bbox,
+                "source_type": meta.get("source_type") or ("web" if is_web else "document"),
+                "source_url": source_url,
+                "domain": domain,
+                "ocr_derived": is_ocr,
+            }
+        )
         knowledge_blocks.append(block_text)
         accumulated_kb_tokens += block_toks
 
@@ -165,7 +194,6 @@ def build_rag_context(
             "  * DO NOT refuse general knowledge questions by claiming information is 'not covered in the uploaded study materials' unless the user specifically asked what their uploaded document states about that topic."
         )
 
-
     tool_instruction = (
         "- WEB BROWSING & TOOLS: You have access to real-time web reading tools (web_read_url, web_search) and provided web page sources. If web context is provided, ground your answers in it. NEVER claim you cannot access the internet or view external web pages when web context or browsing tools are enabled.\n"
         if tools_enabled
@@ -191,31 +219,46 @@ def build_rag_context(
         f"{notice_line}"
     )
 
-
     # -------------------------------------------------------------------------
     # TIER 2: ORGANIZATION POLICY (OPTIONAL)
     # -------------------------------------------------------------------------
-    tier2_block = f"\n\nORGANIZATION POLICY:\n{org_policy.strip()}" if org_policy and org_policy.strip() else ""
+    tier2_block = (
+        f"\n\nORGANIZATION POLICY:\n{org_policy.strip()}"
+        if org_policy and org_policy.strip()
+        else ""
+    )
 
     # -------------------------------------------------------------------------
     # TIER 3: ASSISTANT INSTRUCTIONS & BEHAVIOR
     # -------------------------------------------------------------------------
     behavior_rules = []
     if audience_level and audience_level != "general":
-        behavior_rules.append(f"- Intended Audience: {audience_level.capitalize()}. Adjust terminology and depth appropriately.")
+        behavior_rules.append(
+            f"- Intended Audience: {audience_level.capitalize()}. Adjust terminology and depth appropriately."
+        )
     if response_style and response_style != "balanced":
         behavior_rules.append(f"- Response Style: {response_style.capitalize()}.")
     if uncertainty_behavior == "admit":
-        behavior_rules.append("- When information is missing or uncertain: Honestly state that the information could not be found in the provided sources.")
+        behavior_rules.append(
+            "- When information is missing or uncertain: Honestly state that the information could not be found in the provided sources."
+        )
     elif uncertainty_behavior == "clarify":
-        behavior_rules.append("- When information is missing or uncertain: Ask clarifying questions to guide the user.")
+        behavior_rules.append(
+            "- When information is missing or uncertain: Ask clarifying questions to guide the user."
+        )
     elif uncertainty_behavior == "synthesize":
-        behavior_rules.append("- When information is missing or uncertain: Clearly distinguish verified source facts from general context.")
+        behavior_rules.append(
+            "- When information is missing or uncertain: Clearly distinguish verified source facts from general context."
+        )
     if citation_style == "strict":
         if knowledge_blocks:
-            behavior_rules.append("- Citation Rule: When referencing information from <KNOWLEDGE_BASE_CONTEXT>, cite the exact source number using brackets, e.g. [1], [2]. Do not cite sources that are not referenced in your answer.")
+            behavior_rules.append(
+                "- Citation Rule: When referencing information from <KNOWLEDGE_BASE_CONTEXT>, cite the exact source number using brackets, e.g. [1], [2]. Do not cite sources that are not referenced in your answer."
+            )
         else:
-            behavior_rules.append("- Citation Rule: No sources are provided. Do not use bracket citations.")
+            behavior_rules.append(
+                "- Citation Rule: No sources are provided. Do not use bracket citations."
+            )
 
     # Scientific & Research Guidelines (General, without leaking domain-specific examples into unrelated assistants)
     behavior_rules.append(
@@ -252,10 +295,7 @@ def build_rag_context(
     if knowledge_blocks:
         context_str = "\n\n".join(knowledge_blocks)
         system_full = (
-            f"{system_base}\n\n"
-            f"<KNOWLEDGE_BASE_CONTEXT>\n"
-            f"{context_str}\n"
-            f"</KNOWLEDGE_BASE_CONTEXT>"
+            f"{system_base}\n\n<KNOWLEDGE_BASE_CONTEXT>\n{context_str}\n</KNOWLEDGE_BASE_CONTEXT>"
         )
     else:
         system_full = system_base
@@ -270,7 +310,9 @@ def build_rag_context(
     selected_history: list[LLMMessage] = []
     accumulated_tokens = 0
     # Keep at most last 4 messages (2 conversation turns) to stay lightweight
-    recent_history = conversation_history[-4:] if len(conversation_history) > 4 else conversation_history
+    recent_history = (
+        conversation_history[-4:] if len(conversation_history) > 4 else conversation_history
+    )
     for msg in reversed(recent_history):
         msg_tokens = estimate_tokens(msg.get("content", ""))
         if accumulated_tokens + msg_tokens > history_budget:

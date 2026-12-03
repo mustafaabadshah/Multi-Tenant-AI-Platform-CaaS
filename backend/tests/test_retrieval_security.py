@@ -20,7 +20,9 @@ async def test_cross_tenant_vector_isolation(db_session: AsyncSession, seed_data
     tenant_b = seed_data["tenant_b"]
 
     # 1. Create KB and document in Tenant B
-    kb_b = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_b.id, name="Tenant B Secrets", status="ACTIVE")
+    kb_b = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_b.id, name="Tenant B Secrets", status="ACTIVE"
+    )
     db_session.add(kb_b)
     await db_session.flush()
 
@@ -74,7 +76,9 @@ async def test_cross_tenant_vector_isolation(db_session: AsyncSession, seed_data
 
 
 @pytest.mark.asyncio
-async def test_cross_tenant_fts_isolation(db_session: AsyncSession, seed_data: dict, client: AsyncClient):
+async def test_cross_tenant_fts_isolation(
+    db_session: AsyncSession, seed_data: dict, client: AsyncClient
+):
     """Security Requirement 2: Tenant A cannot retrieve Tenant B's FTS results via API."""
     tenant_b = seed_data["tenant_b"]
     token_a = seed_data["token_a_owner"]
@@ -126,7 +130,9 @@ async def test_cross_tenant_fts_isolation(db_session: AsyncSession, seed_data: d
 
 
 @pytest.mark.asyncio
-async def test_department_isolation_blocks_unauthorized_employee(db_session: AsyncSession, seed_data: dict):
+async def test_department_isolation_blocks_unauthorized_employee(
+    db_session: AsyncSession, seed_data: dict
+):
     """Security Requirement 3: Employee cannot retrieve an unauthorized department's documents."""
     tenant_a = seed_data["tenant_a"]
 
@@ -137,7 +143,9 @@ async def test_department_isolation_blocks_unauthorized_employee(db_session: Asy
     await db_session.flush()
 
     # 2. Create KB in Tenant A
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Company Portal", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Company Portal", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
@@ -234,7 +242,9 @@ async def test_deleted_documents_excluded_from_retrieval(db_session: AsyncSessio
 
 
 @pytest.mark.asyncio
-async def test_hybrid_retrieval_does_not_reintroduce_unauthorized_candidates(db_session: AsyncSession, seed_data: dict):
+async def test_hybrid_retrieval_does_not_reintroduce_unauthorized_candidates(
+    db_session: AsyncSession, seed_data: dict
+):
     """Security Requirement 10: Hybrid RRF fusion cannot reintroduce unauthorized candidates."""
     tenant_a = seed_data["tenant_a"]
     hr_dept = Department(id=uuid.uuid4(), tenant_id=tenant_a.id, name="HR Dept")
@@ -242,11 +252,14 @@ async def test_hybrid_retrieval_does_not_reintroduce_unauthorized_candidates(db_
     db_session.add_all([hr_dept, eng_dept])
     await db_session.flush()
 
-    kb = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant_a.id, name="Dual Search KB", status="ACTIVE")
+    kb = KnowledgeBase(
+        id=uuid.uuid4(), tenant_id=tenant_a.id, name="Dual Search KB", status="ACTIVE"
+    )
     db_session.add(kb)
     await db_session.flush()
 
     from app.repositories.retrieval_repository import RetrievalRepository
+
     ret_repo = RetrievalRepository(db_session, tenant_a.id)
     await ret_repo.update_config(
         kb.id,
