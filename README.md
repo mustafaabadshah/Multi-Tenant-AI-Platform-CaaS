@@ -4,6 +4,14 @@
 
 **Multi-Tenant AI Platform (CaaS)** is an enterprise-grade, security-first, multi-tenant AI knowledge and assistant platform designed for modern organizations and power users. It combines private multi-format document ingestion, hybrid vector retrieval, configurable AI assistants, custom tool registries, Model Context Protocol (MCP) integrations, human-in-the-loop approvals, Web Speech voice interaction, disciplined token budgeting, in-chat model switching, and multi-provider streaming chat with strict tenant isolation, end-to-end request observability, and production reliability.
 
+### Latest UI & Design System (`/`, `/login`, `/register`)
+
+The public-facing experience implements the bowl-glow scroll hero specification in [`design.md`](design.md):
+- **Dynamic Bowl-Glow Canvas (`/`):** A `96×60` `<canvas>` atmosphere upscaled across the viewport (`#8fd5f1` sky-cyan core, `#d2daff` periwinkle rim, `#ffffff` outer fill) with idle breathing drift and scroll-driven expansion.
+- **Floating Pill Navbar & Scroll Choreography:** Fixed pill header (`#0b1d3a` ink, `#5b7cf0` brand mark) with a scroll-triggered CTA pill, character-by-character blur/color reveal across the Hero, 306vh Pinned Statement, and `#0e1f3d` Dark Split sections, plus dot-to-chevron (`#2fe0d0`) hover buttons.
+- **Harmonized Auth Flow (`/login`, `/register`):** Static bowl-glow backdrop, `Inter Tight` typography, and dot-to-arrow submit controls wired directly to `AuthProvider` and the FastAPI `/api/v1/auth/*` endpoints.
+- **Responsive Mobile Layout (`<= 820px`):** Adaptive typography, icon-only partner grid, and zero horizontal overflow down to `390px`.
+
 ---
 
 ## Synthetic Screenshots
