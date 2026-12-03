@@ -138,6 +138,7 @@ export interface AssistantToolsConfigItem {
   enabled_tool_ids: string[];
   require_approval_all?: boolean;
   max_execution_steps?: number;
+  knowledge_mode?: string;
 }
 
 export interface AssistantItem {

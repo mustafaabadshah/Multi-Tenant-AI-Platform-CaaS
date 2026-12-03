@@ -12,6 +12,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.assistant_runtime.context import build_rag_context, normalize_markdown
+from app.assistant_runtime.intent import (
+    classify_user_intent,
+    resolve_knowledge_mode,
+    SourceIntent,
+    KnowledgeMode,
+)
 from app.llm import LLMConfig, get_llm_registry
 from app.llm.base import LLMMessage, LLMToolCallUnsupportedError
 from app.models.assistant import Assistant, AssistantKnowledgeBase
@@ -101,7 +107,7 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
     q_lower = user_query.lower()
     stopwords = {
         "what", "have", "you", "does", "this", "about", "with", "from", "help",
-        "know", "knowledge", "tell", "explain", "model", "using", "used", "use",
+        "know", "knowledge", "knolge", "knowlege", "tell", "explain", "model", "using", "used", "use",
         "next", "which", "should", "would", "could", "there", "their", "where",
         "when", "that", "this", "some", "many", "more", "most", "been", "being",
         "were", "will", "your", "mine", "read", "tool", "show", "give", "please",
@@ -130,6 +136,18 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
         if any(sv in q_lower for sv in syn_vals):
             expanded_search_terms.add(syn_key)
 
+    # Detect whether query is a pure capability inquiry
+    is_meta_or_capability = any(
+        p in q_lower
+        for p in (
+            "what knolge", "what knowledge", "what can you do", "what are you built for",
+            "capabilities", "what is your purpose", "who are you",
+        )
+    ) and not any(
+        d in q_lower
+        for d in ("in my", "in our", "in the paper", "in the document", "in the pdf", "uploaded", "attached", "study materials")
+    )
+
     filtered: list[VectorSearchResult] = []
     for r in results:
         meta = r.metadata if isinstance(r.metadata, dict) else {}
@@ -147,10 +165,15 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
         score = r.score if r.score is not None else 0.0
         sem_score = meta.get("semantic_score") or 0.0
 
+        # For pure capability inquiries, do not attach unrelated background document candidates
+        if is_meta_or_capability and not has_keyword_match:
+            logger.info(f"Discarding background candidate '{r.document_title}' for capability inquiry")
+            continue
+
         if has_keyword_match:
             filtered.append(r)
         elif not salient_keywords:
-            # Pure conversational query without salient search terms (e.g. "hello", "how are you")
+            # Pure conversational query without salient search terms
             logger.info(f"Discarding candidate '{r.document_title}' for conversational query without salient keywords")
         elif sem_score >= 0.65 or score >= 0.70:
             filtered.append(r)
@@ -158,6 +181,10 @@ def filter_substantive_relevance(user_query: str, results: list[VectorSearchResu
             logger.info(f"Filtering out unrelated candidate '{r.document_title}' for query '{user_query[:50]}'")
 
     return filtered
+
+
+
+
 
 
 class AssistantRuntime:
@@ -340,6 +367,19 @@ class AssistantRuntime:
         kb_assocs = (await self.session.execute(kb_assoc_stmt)).scalars().all()
         candidate_kb_ids = [a.knowledge_base_id for a in kb_assocs]
 
+        # Classify user query intent and resolve effective assistant knowledge mode
+        intent = classify_user_intent(
+            user_message=user_message,
+            conversation_history=conversation_history,
+            has_connected_kbs=bool(candidate_kb_ids),
+        )
+        knowledge_mode = resolve_knowledge_mode(
+            tools_config=asst.tools_config,
+            system_prompt=asst.system_prompt,
+            template_id=asst.template_id,
+            has_connected_kbs=bool(candidate_kb_ids),
+        )
+
         retrieved_results: list[VectorSearchResult] = []
         citations_data: list[dict[str, Any]] = []
         explicit_web_chunks: list[VectorSearchResult] = []
@@ -368,10 +408,20 @@ class AssistantRuntime:
                 # If user refers to an earlier link/URL without pasting it again
                 refers_to_past_link = any(
                     kw in lower_msg
-                    for kw in ("link", "url", "website", "site", "webpage", "page", "w3schools", "earlier", "previous", "given", "shared")
+                    for kw in ("link", "url", "website", "site", "webpage", "page", "earlier", "previous", "given", "shared", "above")
                 )
                 if refers_to_past_link:
-                    matched_url = next((u for u in conversation_urls if any(d in lower_msg for d in ("w3schools", "github", "wikipedia", "arxiv")) and any(d in u.lower() for d in ("w3schools", "github", "wikipedia", "arxiv"))), None)
+                    from urllib.parse import urlparse
+                    matched_url = None
+                    for u in conversation_urls:
+                        parsed = urlparse(u)
+                        domain_parts = [
+                            p for p in parsed.netloc.lower().split(".")
+                            if len(p) > 2 and p not in ("www", "com", "org", "net", "edu", "gov", "io")
+                        ]
+                        if any(dp in lower_msg for dp in domain_parts):
+                            matched_url = u
+                            break
                     target_url = matched_url or conversation_urls[0]
 
             if target_url:
@@ -604,12 +654,19 @@ class AssistantRuntime:
                 logger.warning(f"Error loading conversation web context: {web_err}")
 
         # 4d. Source-Aware Grounding & Citation Filtering (M28.1, M28.2 & M28.12)
+        def _is_substantive_match(cand: VectorSearchResult) -> bool:
+            c_meta = cand.metadata if isinstance(cand.metadata, dict) else {}
+            sem = c_meta.get("semantic_score") or 0.0
+            rrf = c_meta.get("rrf_score") or 0.0
+            sc = cand.score or 0.0
+            return bool(sc >= 0.70 or sem >= 0.45 or rrf >= 0.012 or (cand.retrieval_source == "hybrid" and sc >= 0.012))
+
         # Academic preflight results take precedence for paper search requests.
         if academic_search_chunks:
             if academic_search_comparison:
                 kb_comparison_chunks = [
                     r for r in retrieved_results
-                    if (r.score is not None and r.score >= 0.70)
+                    if _is_substantive_match(r)
                 ][:2]
                 retrieved_results = academic_search_chunks[:2] + kb_comparison_chunks
             else:
@@ -623,7 +680,7 @@ class AssistantRuntime:
             if wants_comparison:
                 retrieved_results = explicit_web_chunks + [
                     r for r in retrieved_results
-                    if (r.score is not None and r.score >= 0.70)
+                    if _is_substantive_match(r)
                 ]
             else:
                 retrieved_results = explicit_web_chunks
@@ -635,7 +692,7 @@ class AssistantRuntime:
             else:
                 retrieved_results = [
                     r for r in retrieved_results
-                    if (r.score is not None and r.score >= 0.75)
+                    if _is_substantive_match(r)
                 ]
 
         # Resolve enabled tools for active assistant configuration before context assembly
@@ -647,9 +704,15 @@ class AssistantRuntime:
         tool_svc = ToolRegistryService(self.session, self.tenant_id, user_id=self.user_id)
         raw_tools = await tool_svc.list_tools()
         if enabled_ids is not None:
+            augmented_enabled = set(enabled_ids)
+            # When any web capability (search/save) is enabled, ensure web_read_url is also permitted
+            if any(w in augmented_enabled for w in ("web_search", "builtin_web_search", "web_save_to_kb", "builtin_web_save_to_kb")):
+                augmented_enabled.add("builtin_web_read_url")
+                augmented_enabled.add("web_read_url")
+
             raw_tools = [
                 t for t in raw_tools
-                if t["id"] in enabled_ids or t["name"] in enabled_ids or f"builtin_{t['name']}" in enabled_ids
+                if t["id"] in augmented_enabled or t["name"] in augmented_enabled or f"builtin_{t['name']}" in augmented_enabled
             ]
 
         from app.llm.capabilities import get_model_capability_registry
@@ -677,7 +740,10 @@ class AssistantRuntime:
             citation_style=getattr(asst, "citation_style", "strict"),
             web_notice=web_preflight_notice,
             tools_enabled=bool(raw_tools),
+            intent=intent.value if intent else None,
+            knowledge_mode=knowledge_mode.value if knowledge_mode else "hybrid_preference",
         )
+
         ctx_span.set_attribute("candidates", len(citations_data))
         ctx_span.finish()
 
@@ -1246,6 +1312,9 @@ class AssistantRuntime:
                 "status": "NO_KNOWLEDGE_BASES",
             }
 
+        prev_intent = classify_user_intent(user_message, [], has_connected_kbs=bool(candidate_kb_ids))
+        prev_kmode = resolve_knowledge_mode(None, system_prompt, None, has_connected_kbs=bool(candidate_kb_ids))
+
         ctx_span = trace.start_span("context_assembly")
         ctx_span.set_attribute("max_tokens", max_tokens)
         messages, citations_data = build_rag_context(
@@ -1259,6 +1328,8 @@ class AssistantRuntime:
             response_style=response_style,
             uncertainty_behavior=uncertainty_behavior,
             citation_style=citation_style,
+            intent=prev_intent.value if prev_intent else None,
+            knowledge_mode=prev_kmode.value if prev_kmode else "hybrid_preference",
         )
         ctx_span.set_attribute("message_count", len(messages))
         ctx_span.set_attribute("citation_count", len(citations_data))

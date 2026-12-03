@@ -84,6 +84,9 @@ export default function AssistantWorkspaceView({
   const [requireApprovalAll, setRequireApprovalAll] = useState<boolean>(
     assistant.tools_config?.require_approval_all ?? false
   );
+  const [knowledgeMode, setKnowledgeMode] = useState<string>(
+    assistant.tools_config?.knowledge_mode || "hybrid_preference"
+  );
   const [availableTools, setAvailableTools] = useState<ToolItem[]>([]);
   const [loadingTools, setLoadingTools] = useState(false);
 
@@ -116,7 +119,9 @@ export default function AssistantWorkspaceView({
     setSelectedToolIds(assistant.tools_config?.enabled_tool_ids || []);
     setMaxExecutionSteps(assistant.tools_config?.max_execution_steps ?? 5);
     setRequireApprovalAll(assistant.tools_config?.require_approval_all ?? false);
+    setKnowledgeMode(assistant.tools_config?.knowledge_mode || "hybrid_preference");
   }, [assistant]);
+
 
   // Load versions when versions tab is selected
   useEffect(() => {
@@ -166,6 +171,7 @@ export default function AssistantWorkspaceView({
           enabled_tool_ids: selectedToolIds,
           max_execution_steps: maxExecutionSteps,
           require_approval_all: requireApprovalAll,
+          knowledge_mode: knowledgeMode,
         },
         change_summary: changeSummaryText || "Updated configuration from Assistant Workspace",
       });
@@ -665,6 +671,61 @@ export default function AssistantWorkspaceView({
                 Check or uncheck knowledge bases to include or exclude from this assistant's retrieval scope.
               </p>
             </div>
+
+            <div className="p-4 rounded-2xl bg-white border border-gray-200 shadow-xs space-y-3">
+              <div>
+                <label className="block text-gray-800 font-semibold mb-0.5">Knowledge Grounding Policy</label>
+                <p className="text-gray-500 text-[11px]">Controls how this assistant balances uploaded study materials with general programming and computer science knowledge.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeMode("hybrid_preference")}
+                  className={`p-3 text-left rounded-xl border transition ${
+                    knowledgeMode === "hybrid_preference"
+                      ? "border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-600"
+                      : "border-gray-200 bg-gray-50/70 text-gray-700 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="font-semibold text-xs flex items-center justify-between">
+                    <span>Hybrid (Default)</span>
+                    {knowledgeMode === "hybrid_preference" && <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded-full">Active</span>}
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-1">Grounds domain facts in connected documents; answers general questions (e.g. C++, Python, algorithms) with general intelligence.</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeMode("strict_document_only")}
+                  className={`p-3 text-left rounded-xl border transition ${
+                    knowledgeMode === "strict_document_only"
+                      ? "border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-600"
+                      : "border-gray-200 bg-gray-50/70 text-gray-700 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="font-semibold text-xs flex items-center justify-between">
+                    <span>Strict Document-Only</span>
+                    {knowledgeMode === "strict_document_only" && <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded-full">Active</span>}
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-1">Answers strictly and solely from uploaded documents. Admits limitation if query facts are not in connected materials.</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeMode("general_knowledge_allowed")}
+                  className={`p-3 text-left rounded-xl border transition ${
+                    knowledgeMode === "general_knowledge_allowed"
+                      ? "border-blue-600 bg-blue-50/60 text-blue-900 ring-1 ring-blue-600"
+                      : "border-gray-200 bg-gray-50/70 text-gray-700 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="font-semibold text-xs flex items-center justify-between">
+                    <span>Open General Knowledge</span>
+                    {knowledgeMode === "general_knowledge_allowed" && <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded-full">Active</span>}
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-1">Open assistant without document restrictions. Retrieves documents if relevant, but unrestricted otherwise.</div>
+                </button>
+              </div>
+            </div>
+
 
             {tenantKBs.length === 0 ? (
               <div className="p-8 rounded-2xl bg-white border border-gray-200 text-center text-gray-400 shadow-xs">

@@ -428,7 +428,7 @@ async def test_academic_search_solar_irradiance_comparison_pipeline():
         assert "web" in sources
         assert "document" in sources
         # Knowledge context tokens within 1200 token budget
-        kb_text = system_text[system_text.find("<KNOWLEDGE_BASE_CONTEXT>"):system_text.find("</KNOWLEDGE_BASE_CONTEXT>")]
+        kb_text = system_text[system_text.rfind("<KNOWLEDGE_BASE_CONTEXT>"):system_text.find("</KNOWLEDGE_BASE_CONTEXT>")]
         assert estimate_tokens(kb_text) <= 1200
         # Total prompt budget remains well under provider limits (< 2500 tokens)
         assert estimate_tokens(system_text) < 2500

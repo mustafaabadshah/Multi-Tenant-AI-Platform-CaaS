@@ -10,6 +10,7 @@ class AssistantToolsConfig(BaseModel):
     mcp_connection_ids: list[uuid.UUID] = Field(default_factory=list)
     max_execution_steps: int = Field(default=5, ge=1, le=10)
     require_approval_all: bool = False
+    knowledge_mode: Optional[str] = "hybrid_preference"
 
 
 class AssistantCreateRequest(BaseModel):
