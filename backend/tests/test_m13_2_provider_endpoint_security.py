@@ -4,6 +4,7 @@ All tests are offline. DNS is monkeypatched, provider HTTP clients are either
 not constructed or replaced with an in-memory stub.
 """
 
+import ast
 import ipaddress
 import socket
 import uuid
@@ -277,11 +278,27 @@ def test_provider_client_constructions_disable_redirects():
         "gemini_provider.py",
         "groq_provider.py",
     ):
-        lines = (provider_dir / filename).read_text(encoding="utf-8").splitlines()
-        constructions = [line for line in lines if "httpx.AsyncClient(" in line]
+        tree = ast.parse((provider_dir / filename).read_text(encoding="utf-8"))
+        constructions = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "AsyncClient"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "httpx"
+        ]
         assert constructions, f"{filename} has no httpx client construction"
-        for line in constructions:
-            assert "follow_redirects=False" in line, f"{filename}: {line.strip()}"
+        for call in constructions:
+            has_no_redirects = any(
+                kw.arg == "follow_redirects"
+                and isinstance(kw.value, ast.Constant)
+                and kw.value.value is False
+                for kw in call.keywords
+            )
+            assert has_no_redirects, (
+                f"{filename}: line {call.lineno} missing follow_redirects=False"
+            )
 
 
 class _StubResponse:
