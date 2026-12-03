@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Multi-Tenant AI Platform (CaaS)** is an enterprise-grade, security--first, multi-tenant AI knowledge and assistant platform designed for modern organizations and power users. It combines private multi-format document ingestion, hybrid vector retrieval, configurable AI assistants, custom tool registries, Model Context Protocol (MCP) integrations, human-in-the-loop approvals, Web Speech voice interaction, disciplined token budgeting, in-chat model switching, and multi-provider streaming chat with strict tenant isolation, end-to-end request observability, and production reliability.
+**Multi-Tenant AI Platform (CaaS)** is an enterprise-grade, security-first, multi-tenant AI knowledge and assistant platform designed for modern organizations and power users. It combines private multi-format document ingestion, hybrid vector retrieval, configurable AI assistants, custom tool registries, Model Context Protocol (MCP) integrations, human-in-the-loop approvals, Web Speech voice interaction, disciplined token budgeting, in-chat model switching, and multi-provider streaming chat with strict tenant isolation, end-to-end request observability, and production reliability.
 
 ---
 
@@ -28,8 +28,6 @@ The screenshots below depict synthetic test data captured in a private staging w
 *All screenshots display synthetic staging data only.*
 
 ---
-
-## Operational Status
 
 ## Operational Status
 
@@ -59,8 +57,8 @@ To maintain rigorous transparency, platform capabilities are explicitly segmente
 | **User Intent Classification & Grounding** | **LOCAL AUTOMATED PASS (M28.16)** | Distinguishes capability queries, general programming (C++, Python), and document-grounded research. |
 | **Dynamic Knowledge Grounding Modes** | **LOCAL AUTOMATED PASS (M28.16)** | 3 selectable policies: Hybrid (Default), Strict Document-Only, and Open General Knowledge. |
 | **In-Chat Model Selector & Truthful Usage** | **LOCAL AUTOMATED PASS (M28.16)** | In-chat model switcher, provider actual vs estimated token badge, and duration display. |
-| **Groq Rate-Limit Recovery & LPU Engine** | **LOCAL AUTOMATED PASS (M28.16)** | Resolved default to `openai/gpt-oss-20b`, header & body regex `retry-after` extraction, TPM classification, friendly UX countdown. |
-| **Gemini 3.5 Model Compatibility** | **LOCAL AUTOMATED PASS (M28.16)** | Resolved to active `gemini-3.5-flash-lite` on `v1beta`, model path normalization, 404 categorization. |
+| **Groq Rate-Limit Recovery & LPU Engine** | **LOCAL AUTOMATED PASS (M28.16)** | Resolved default to `llama-3.3-70b-versatile` / `llama-3.1-8b-instant`, header & body regex `retry-after` extraction, TPM classification, friendly UX countdown. |
+| **Gemini 2.0 Model Compatibility** | **LOCAL AUTOMATED PASS (M28.16)** | Resolved to active `gemini-2.0-flash` on `v1beta`, model path normalization, 404 categorization. |
 | **Disciplined Token Budgeting Engine** | **LOCAL AUTOMATED PASS (M28.16)** | 1,200 token chunk budget cap, conservative 3.3 chars/token BPE estimation, prompt safety headroom. |
 | **Citation Integrity & Anti-Hallucination** | **LOCAL AUTOMATED PASS (M28.16)** | Disallows phantom citations `[1]`, `[2]` when KB=0; purges domain leakage from global prompts. |
 | **Conversational URL Retention** | **LOCAL AUTOMATED PASS (M28.16)** | 25-message history window with cross-turn URL link harvesting (e.g. W3Schools). |
@@ -106,8 +104,8 @@ flowchart TB
     end
 
     subgraph LLMAdapters ["Multi-Provider LLM Gateway"]
-        GROQ["Groq LPU Adapter<br/>openai/gpt-oss-20b (Free Tier Default)<br/>Automated 429 Retry-After Recovery"]
-        GEMINI["Google Gemini Adapter<br/>gemini-3.5-flash-lite (v1beta)<br/>Live Model Catalog Discovery"]
+        GROQ["Groq LPU Adapter<br/>llama-3.3-70b-versatile (Free Tier Default)<br/>Automated 429 Retry-After Recovery"]
+        GEMINI["Google Gemini Adapter<br/>gemini-2.0-flash (v1beta)<br/>Live Model Catalog Discovery"]
         OPENAI["OpenAI & Anthropic BYOK<br/>Fernet Encrypted In-Database Keys"]
         OMNI["OmniRoute Local Gateway (Optional)<br/>http://localhost:20128/v1 (Local Dev Only)"]
         MOCK_LLM["Deterministic Mock LLM<br/>Isolated CI/CD Security Suites"]
@@ -156,8 +154,8 @@ flowchart LR
     end
 
     subgraph AIAndRAG ["AI, RAG & Tooling"]
-        AI1["Groq SDK / LPU (openai/gpt-oss-20b)"]
-        AI2["Google Generative Language (gemini-3.5-flash-lite)"]
+        AI1["Groq SDK / LPU (llama-3.3-70b-versatile)"]
+        AI2["Google Generative Language (gemini-2.0-flash)"]
         AI3["OmniRoute Local Gateway (Optional)"]
         AI4["pgvector 0.2.5+ Semantic Search"]
         AI5["PostgreSQL Full-Text Search (FTS)"]
@@ -192,8 +190,8 @@ flowchart LR
 | **Database & Vectors** | PostgreSQL 16 + pgvector | `pgvector: >=0.2.5` | Source of truth, 58 tables, hybrid RRF search (lexical FTS + 384-dim vector cosine). |
 | **Schema Migrations** | Alembic | `alembic: >=1.13.1` | 18 migrations applied cleanly (`0018_m28_message_feedback` at head). |
 | **Authentication & Crypto** | Argon2id / PyJWT / Cryptography | `argon2-cffi: >=23.1.0`, `pyjwt: >=2.8.0` | Password hashing resistant to GPU/ASIC attacks, rotating JWTs, encrypted BYOK keys. |
-| **LLM Provider: Groq** | Groq LPU Integration | `openai/gpt-oss-20b` (Free Tier Default) | Ultra-fast token streaming, native tool calling, automated 429 retry-after extraction (TPM/RPM). |
-| **LLM Provider: Gemini** | Google Generative Language | `gemini-3.5-flash-lite` (`v1beta`) | High-throughput multimodal foundation, model path normalization, live catalog discovery. |
+| **LLM Provider: Groq** | Groq LPU Integration | `llama-3.3-70b-versatile` / `llama-3.1-8b-instant` | Ultra-fast token streaming, native tool calling, automated 429 retry-after extraction (TPM/RPM). |
+| **LLM Provider: Gemini** | Google Generative Language | `gemini-2.0-flash` (`v1beta`) | High-throughput multimodal foundation, model path normalization, live catalog discovery. |
 | **Web Reading & Search** | SSRF-Protected Web Fetch | In-house Fetcher + Trafilatura | Explicit URL reading, anti-bot handling, web provenance citations. |
 | **LLM Provider: Gateway** | OmniRoute | `http://localhost:20128/v1` (Optional) | Local AI gateway routing with unified OpenAI-compatible endpoints for development. |
 | **Agentic Protocol** | Model Context Protocol (MCP) | `mcp: >=2.3.0` | Interoperable tool discovery and execution across external agent servers. |
@@ -233,6 +231,7 @@ flowchart LR
         GUARD --> PROMPT["Context Assembly"]
         PROMPT --> STREAM["Streaming SSE Response"]
     end
+```
 
 ---
 
@@ -255,8 +254,8 @@ flowchart LR
 │   │   └── services/           Ingestion, MCP client, tool runner, approvals, academic search
 │   └── tests/                  Comprehensive test suites (unit, security, cross-tenant isolation)
 ├── frontend/                   Next.js 16 App Router application
-│   ├── app/                    App router pages (dashboard, assistants, knowledge, chat, etc.)
-│   ├── components/             Modular UI components, chat interfaces, approval cards
+│   ├── app/                    App router pages (landing, login, register, dashboard, assistants, knowledge, chat)
+│   ├── components/             Modular UI components (landing bowl-glow canvas, chat interfaces, approval cards)
 │   └── lib/                    API client, SSE reader, speech utilities, and test suites
 ├── docs/                       Architecture, runbooks, milestone reports, API specifications
 │   ├── assets/screenshots/     Synthetic staging UI verification screenshots
@@ -274,12 +273,11 @@ The codebase enforces strict quality gates across both backend and frontend laye
 
 | Verification Suite | Target Scope | Metric / Result | Status |
 |---|---|---|---|
-| **Backend Provider Hardening** | `test_m28_16_provider_limits_and_model_resolution.py` | 21 passed | **PASS** |
+| **Backend Provider Hardening** | `test_m28_16_provider_limits_and_model_resolution.py` | 20 passed | **PASS** |
 | **Backend Groq Tool & API** | `test_m28_12_groq_tool_choice_and_research_search.py` | 29 passed | **PASS** |
 | **Backend API Security** | `test_groq_and_api_hardening.py` | 10 passed | **PASS** |
-| **Backend Runtime Citations** | `test_m28_10_runtime_citations_and_search.py` | 14 passed | **PASS** |
-| **Backend Full Test Suite** | Full Pytest suite (`backend/tests/`) | 840+ passed, 18 skipped | **PASS** |
-| **Frontend Unit & Logic** | `frontend/lib/__tests__/*.test.ts` (Node test runner) | 43 passed across 14 suites | **PASS** |
+| **Backend Full Test Suite** | Full Pytest suite (`backend/tests/`) | 873 passed, 18 skipped (0 failures) | **PASS** |
+| **Frontend Unit & Logic** | `frontend/lib/__tests__/*.test.ts` (Node test runner) | 52 passed across 17 suites (0 failures) | **PASS** |
 | **Frontend TypeScript** | `npx tsc --noEmit` | 0 type errors | **PASS** |
 | **Frontend Production Build** | `next build` (Turbopack) | 24 / 24 routes prerendered | **PASS** |
 | **Database Migrations** | Neon PostgreSQL 16 | Alembic Head: `0018_m28_message_feedback` (58 Tables) | **VERIFIED** |
@@ -291,7 +289,7 @@ The codebase enforces strict quality gates across both backend and frontend laye
 ### Prerequisites
 - Python 3.12+
 - Node.js 20+
-- PostgreSQL 16 with `pgvector` (or Dockers Desktop)
+- PostgreSQL 16 with `pgvector` (or Docker Desktop)
 
 ### Backend Setup
 ```powershell
