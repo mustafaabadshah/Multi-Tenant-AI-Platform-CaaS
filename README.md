@@ -18,10 +18,15 @@ The public-facing experience implements the bowl-glow scroll hero specification 
 
 The screenshots below depict synthetic test data captured in a private staging workspace during milestone verification drills. Public registration is closed, onboarding is invitation-only, and no live credentials or production customer documents are displayed.
 
-| Login | Dashboard |
+| Landing Hero (`/`) | Login (`/login`) |
 |---|---|
-| ![Login — light theme, synthetic staging workspace](docs/assets/screenshots/login.png) | ![Dashboard — synthetic staging workspace](docs/assets/screenshots/dashboard.png) |
-| **Login.** Secure session authentication with Argon2id and JWT rotation. | **Dashboard.** Unified workspace overview with quick metrics and actions. |
+| ![Landing Hero ? bowl-glow scroll hero](docs/assets/screenshots/landing.png) | ![Login ? bowl-glow light theme](docs/assets/screenshots/login.png) |
+| **Landing Hero.** Bowl-glow `<canvas>` atmosphere, floating pill navbar, and letter-by-letter reveal. | **Login.** Harmonized bowl-glow auth with Argon2id and JWT rotation. |
+
+| Workspace Registration (`/register`) | Dashboard (`/dashboard`) |
+|---|---|
+| ![Register ? workspace creation](docs/assets/screenshots/register.png) | ![Dashboard ? synthetic staging workspace](docs/assets/screenshots/dashboard.png) |
+| **Register.** Individual or Organization tenant onboarding with dot-to-arrow CTA. | **Dashboard.** Unified workspace overview with quick metrics and actions. |
 
 | Assistants Studio | Knowledge & Ingestion |
 |---|---|
