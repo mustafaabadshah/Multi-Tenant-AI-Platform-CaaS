@@ -1,11 +1,10 @@
 """Base classes, metadata models, and abstract interface for chunking strategies."""
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 import hashlib
 import re
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
 from typing import Any
-import uuid
 
 from app.parsers.base import ExtractedDocument
 
@@ -27,6 +26,7 @@ def calculate_chunk_hash(content: str) -> str:
 @dataclass
 class ChunkMetadata:
     """Comprehensive source provenance metadata for a single chunk."""
+
     tenant_id: str
     knowledge_base_id: str
     document_id: str
@@ -70,6 +70,7 @@ class ChunkMetadata:
 @dataclass
 class ProcessedChunk:
     """Output chunk with text content and structured provenance metadata."""
+
     content: str
     metadata: ChunkMetadata
 
@@ -77,6 +78,7 @@ class ProcessedChunk:
 @dataclass
 class ChunkingConfig:
     """Configurable options for chunking engine."""
+
     chunk_size: int = 1000
     chunk_overlap: int = 200
     strategy: str = "recursive"

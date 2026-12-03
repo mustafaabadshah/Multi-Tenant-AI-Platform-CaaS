@@ -4,9 +4,9 @@ import re
 from typing import Any
 
 from app.chunking.base import (
-    ChunkMetadata,
     ChunkingConfig,
     ChunkingStrategy,
+    ChunkMetadata,
     ProcessedChunk,
     calculate_chunk_hash,
     estimate_tokens,
@@ -78,7 +78,9 @@ class MarkdownHeaderChunking(ChunkingStrategy):
                 chunks_to_add = [sec_text]
             else:
                 # Split large section while repeating header context if desired
-                chunks_to_add = _split_text(sec_text, delimiters, config.chunk_size, config.chunk_overlap)
+                chunks_to_add = _split_text(
+                    sec_text, delimiters, config.chunk_size, config.chunk_overlap
+                )
 
             for raw_chunk in chunks_to_add:
                 clean_chunk = raw_chunk.strip()
@@ -94,7 +96,9 @@ class MarkdownHeaderChunking(ChunkingStrategy):
                     tenant_id=str(context_meta.get("tenant_id")),
                     knowledge_base_id=str(context_meta.get("knowledge_base_id")),
                     document_id=str(context_meta.get("document_id")),
-                    document_version_id=str(context_meta.get("document_version_id")) if context_meta.get("document_version_id") else None,
+                    document_version_id=str(context_meta.get("document_version_id"))
+                    if context_meta.get("document_version_id")
+                    else None,
                     chunk_index=chunk_idx,
                     page_number=1,
                     heading_path=heading_path,

@@ -1,4 +1,4 @@
-"""Base models and abstract interface for MM AI Platform document parsers."""
+"""Base models and abstract interface for Multi-Tenant AI Platform (CaaS) document parsers."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -8,6 +8,7 @@ from typing import Any
 @dataclass
 class ExtractedTable:
     """Structured representation of an extracted tabular data source."""
+
     title: str | None = None
     headers: list[str] = field(default_factory=list)
     rows: list[list[Any]] = field(default_factory=list)
@@ -21,8 +22,12 @@ class ExtractedTable:
         lines = []
         if self.title:
             lines.append(f"**Table: {self.title}**\n")
-        
-        headers = [str(h) for h in self.headers] if self.headers else [f"Col {i+1}" for i in range(len(self.rows[0]) if self.rows else 0)]
+
+        headers = (
+            [str(h) for h in self.headers]
+            if self.headers
+            else [f"Col {i + 1}" for i in range(len(self.rows[0]) if self.rows else 0)]
+        )
         lines.append("| " + " | ".join(headers) + " |")
         lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
         for row in self.rows:
@@ -30,13 +35,14 @@ class ExtractedTable:
             # Pad row if columns mismatch
             if len(row_str) < len(headers):
                 row_str.extend([""] * (len(headers) - len(row_str)))
-            lines.append("| " + " | ".join(row_str[:len(headers)]) + " |")
+            lines.append("| " + " | ".join(row_str[: len(headers)]) + " |")
         return "\n".join(lines)
 
 
 @dataclass
 class ExtractedSection:
     """Represents a logical section, heading, or slide."""
+
     heading: str
     level: int = 1
     content: str = ""
@@ -47,6 +53,7 @@ class ExtractedSection:
 @dataclass
 class ExtractedPage:
     """Represents a page, slide, or sheet."""
+
     page_number: int
     text: str
     is_scanned: bool = False
@@ -58,6 +65,7 @@ class ExtractedPage:
 @dataclass
 class ExtractedDocument:
     """Normalized document extraction representation."""
+
     source_filename: str
     mime_type: str
     parser_name: str
@@ -137,6 +145,8 @@ class DocumentParser(ABC):
         pass
 
     @abstractmethod
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         """Extract structured content and text from raw file bytes."""
         pass

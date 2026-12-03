@@ -12,7 +12,7 @@ reports its blocked status until valid API specifications and credentials are pr
 """
 
 from app.core.config import settings
-from app.ocr.base import OCRConfiguration, OCRPageResult, OCRProvider, OCRResult
+from app.ocr.base import OCRConfiguration, OCRProvider, OCRResult
 
 
 class BadhoOCRProvider(OCRProvider):
@@ -53,7 +53,9 @@ class BadhoOCRProvider(OCRProvider):
         # 1. Prepare multipart upload or base64 payload per spec
         # 2. Dispatch HTTP POST to settings.BADHO_OCR_API_URL with auth headers
         # 3. Parse JSON response into OCRPageResult items
-        raise NotImplementedError("Badho OCR live dispatch is pending official API documentation and schemas.")
+        raise NotImplementedError(
+            "Badho OCR live dispatch is pending official API documentation and schemas."
+        )
 
     async def process_images(
         self,

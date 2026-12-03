@@ -45,6 +45,7 @@ class DocumentResponse(BaseModel):
     current_version_num: int
     total_pages: int
     total_chunks: int
+    metadata_json: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 
@@ -137,7 +138,9 @@ class IngestionConfigResponse(BaseModel):
 
 
 class IngestionConfigUpdateRequest(BaseModel):
-    chunking_strategy: str | None = Field(default=None, pattern="^(recursive|markdown|token|structured)$")
+    chunking_strategy: str | None = Field(
+        default=None, pattern="^(recursive|markdown|token|structured)$"
+    )
     chunk_size: int | None = Field(default=None, ge=100, le=10000)
     chunk_overlap: int | None = Field(default=None, ge=0, le=2000)
     ocr_enabled: bool | None = None

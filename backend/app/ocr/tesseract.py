@@ -4,9 +4,10 @@ import asyncio
 import io
 import shutil
 import time
-from PIL import Image
+
 import pymupdf
 import pytesseract
+from PIL import Image
 
 from app.core.config import settings
 from app.ocr.base import OCRConfiguration, OCRPageResult, OCRProvider, OCRResult
@@ -78,7 +79,9 @@ class TesseractOCRProvider(OCRProvider):
             )
 
         try:
-            pages_to_process = scanned_page_numbers if scanned_page_numbers else list(range(1, len(doc) + 1))
+            pages_to_process = (
+                scanned_page_numbers if scanned_page_numbers else list(range(1, len(doc) + 1))
+            )
             full_texts: list[str] = []
 
             for page_num in pages_to_process:
@@ -157,7 +160,7 @@ class TesseractOCRProvider(OCRProvider):
                 if ocr_text:
                     full_texts.append(ocr_text)
             except Exception as e:
-                warnings.append(f"Image {idx+1} OCR failed: {e}")
+                warnings.append(f"Image {idx + 1} OCR failed: {e}")
 
         duration_ms = int((time.perf_counter() - start_time) * 1000)
         return OCRResult(

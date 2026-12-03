@@ -1,9 +1,10 @@
 """Comprehensive tests for all chunking strategies and metadata preservation."""
 
 import uuid
+
 import pytest
 
-from app.chunking.base import ChunkingConfig, estimate_tokens
+from app.chunking.base import ChunkingConfig
 from app.chunking.markdown import MarkdownHeaderChunking
 from app.chunking.recursive import RecursiveCharacterChunking
 from app.chunking.registry import get_chunking_registry
@@ -127,8 +128,14 @@ def test_structured_table_chunking_preserves_headers(test_context):
 def test_structured_slides_chunking(test_context):
     """Test structured chunking preserves slide titles and numbers on slide chunks."""
     pages = [
-        ExtractedPage(page_number=1, text="Introduction slide", metadata={"slide_title": "Slide 1: Intro"}),
-        ExtractedPage(page_number=2, text="Architecture slide", metadata={"slide_title": "Slide 2: Architecture"}),
+        ExtractedPage(
+            page_number=1, text="Introduction slide", metadata={"slide_title": "Slide 1: Intro"}
+        ),
+        ExtractedPage(
+            page_number=2,
+            text="Architecture slide",
+            metadata={"slide_title": "Slide 2: Architecture"},
+        ),
     ]
     doc = ExtractedDocument(
         source_filename="deck.pptx",

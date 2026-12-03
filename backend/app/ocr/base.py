@@ -8,6 +8,7 @@ from typing import Any
 @dataclass
 class OCRConfiguration:
     """Configuration for OCR processing."""
+
     enabled: bool = False
     provider: str = "tesseract"
     language: str = "eng"
@@ -19,6 +20,7 @@ class OCRConfiguration:
 @dataclass
 class OCRPageResult:
     """OCR result for a single document page or image."""
+
     page_number: int
     text: str
     confidence: float | None = None
@@ -30,6 +32,7 @@ class OCRPageResult:
 @dataclass
 class OCRResult:
     """Aggregate OCR result across document pages."""
+
     text: str
     pages: list[OCRPageResult] = field(default_factory=list)
     provider: str = ""

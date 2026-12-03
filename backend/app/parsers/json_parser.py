@@ -50,7 +50,9 @@ class JSONParser(DocumentParser):
             return True
         return False
 
-    async def extract(self, content: bytes, filename: str, mime_type: str | None = None) -> ExtractedDocument:
+    async def extract(
+        self, content: bytes, filename: str, mime_type: str | None = None
+    ) -> ExtractedDocument:
         start_time = time.perf_counter()
         warnings: list[str] = []
 
@@ -69,7 +71,7 @@ class JSONParser(DocumentParser):
                     try:
                         jsonl_items.append(json.loads(line_str))
                     except json.JSONDecodeError:
-                        warnings.append(f"Line {line_idx+1} could not be parsed as JSON.")
+                        warnings.append(f"Line {line_idx + 1} could not be parsed as JSON.")
             if jsonl_items:
                 parsed_data = jsonl_items
                 is_jsonl = True
