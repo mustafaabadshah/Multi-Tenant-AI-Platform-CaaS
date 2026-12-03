@@ -69,6 +69,14 @@ import Badge from "@/components/ui/Badge";
 import MarkdownRenderer from "@/components/chat/MarkdownRenderer";
 import { consumePendingChatDraft } from "@/lib/chat-draft";
 
+function makeTempId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
+function defaultExpiryIso(): string {
+  return new Date(Date.now() + 600000).toISOString();
+}
+
 function ConversationsContent() {
   const { user, activeWorkspace } = useAuth();
 
